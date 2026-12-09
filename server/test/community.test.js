@@ -21,7 +21,7 @@ describe('community search and follow', () => {
     const found = await bob.get('/api/community/users?q=berg');
     expect(found.status).toBe(200);
     expect(found.body.users).toEqual([
-      { id: expect.any(String), name: 'Anna Berg', avatarUrl: null, following: false, canFollow: true },
+      { id: expect.any(String), name: 'Anna Berg', avatarUrl: null, following: false, canFollow: true, canView: false },
     ]);
     expect(JSON.stringify(found.body)).not.toMatch(/example.com|email/i);
 
@@ -86,7 +86,7 @@ describe('community search and follow', () => {
 
     const followers = await ann.get('/api/community/followers');
     expect(followers.body.users).toEqual([
-      { id: bobUser.id, name: 'Bob Berg', avatarUrl: null, following: false, canFollow: false },
+      { id: bobUser.id, name: 'Bob Berg', avatarUrl: null, following: false, canFollow: false, canView: true },
     ]);
     expect(JSON.stringify(followers.body)).not.toMatch(/example.com/);
 
@@ -112,5 +112,108 @@ describe('community search and follow', () => {
     expect((await ann.get('/api/community/events')).body.events).toHaveLength(2);
     expect((await ann.del('/api/community/events')).status).toBe(204);
     expect((await ann.get('/api/community/events')).body.events).toEqual([]);
+  });
+
+  it('shows routes to someone you follow and to someone who follows you', async () => {
+    const server = createTestServer();
+    const { client } = server;
+    const ann = client();
+    const bob = client();
+    const cara = client();
+    const anna = (await register(server, ann, 'ann@example.com', 'Anna Berg')).body.user;
+    const bobUser = (await register(server, bob, 'bob@example.com', 'Bob Berg')).body.user;
+    await register(server, cara, 'cara@example.com', 'Cara');
+
+    const workout = {
+      id: 'w1',
+      date: '2025-06-01',
+      activity: 'Running',
+      distance: 1000,
+      duration: 600,
+      source: 'strava',
+      externalId: 'activity-secret',
+      startedAt: '2025-06-01T08:00:00.000Z',
+      createdAt: '2025-06-01T09:00:00.000Z',
+    };
+    await ann.put('/api/routes', {
+      version: 0,
+      routes: [
+        {
+          id: 'r1',
+          name: 'Warsaw loop',
+          from: 'Warsaw',
+          to: 'Krakow',
+          activities: ['Running'],
+          coordinates: [
+            [52.23, 21.01],
+            [50.06, 19.94],
+          ],
+          distance: 295000,
+          duration: 10000,
+          provider: 'osrm',
+          autoImport: { enabled: true, activities: ['Running'], sources: ['strava'], since: '2025-06-01T00:00:00.000Z', excluded: ['strava:activity-secret'] },
+          workouts: [workout],
+          createdAt: '2025-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'r2',
+          name: 'Private loop',
+          from: 'Warsaw',
+          to: 'Krakow',
+          activities: ['Running'],
+          coordinates: [
+            [52.23, 21.01],
+            [50.06, 19.94],
+          ],
+          distance: 295000,
+          duration: 10000,
+          provider: 'osrm',
+          visibility: 'private',
+          workouts: [],
+          createdAt: '2025-01-02T00:00:00.000Z',
+        },
+      ],
+    });
+
+    expect((await server.client().get(`/api/community/users/${anna.id}/routes`)).status).toBe(401);
+    expect((await cara.get(`/api/community/users/${anna.id}/routes`)).status).toBe(403);
+    expect((await ann.get(`/api/community/users/${anna.id}/routes`)).status).toBe(404);
+
+    await bob.post(`/api/community/users/${anna.id}/follow`);
+    const seenByFollower = await bob.get(`/api/community/users/${anna.id}/routes`);
+    expect(seenByFollower.status).toBe(200);
+    expect(seenByFollower.body.user).toEqual({ id: anna.id, name: 'Anna Berg', avatarUrl: null });
+    expect(seenByFollower.body.routes.map((route) => route.id)).toEqual(['r1']);
+    expect(seenByFollower.body.routes[0]).toMatchObject({
+      id: 'r1',
+      name: 'Warsaw loop',
+      autoImport: { enabled: false, sources: [], excluded: [] },
+    });
+    expect(seenByFollower.body.routes[0].workouts).toEqual([
+      {
+        id: 'w1',
+        date: '2025-06-01',
+        activity: 'Running',
+        distance: 1000,
+        duration: 600,
+        source: 'strava',
+        startedAt: '2025-06-01T08:00:00.000Z',
+        createdAt: '2025-06-01T09:00:00.000Z',
+      },
+    ]);
+    expect(JSON.stringify(seenByFollower.body)).not.toMatch(/activity-secret|example.com/);
+    expect((await bob.get('/api/community/following')).body.users.map((person) => person.id)).toEqual([anna.id]);
+    expect((await bob.get('/api/community/users?q=anna')).body.users[0].canView).toBe(true);
+
+    await ann.patch('/api/account', { discoverable: false });
+    expect((await bob.get(`/api/community/users/${anna.id}/routes`)).status).toBe(200);
+    const seenByFollowed = await ann.get(`/api/community/users/${bobUser.id}/routes`);
+    expect(seenByFollowed.status).toBe(200);
+    expect(seenByFollowed.body.user.name).toBe('Bob Berg');
+    expect(seenByFollowed.body.routes).toEqual([]);
+
+    await bob.del(`/api/community/users/${anna.id}/follow`);
+    expect((await bob.get(`/api/community/users/${anna.id}/routes`)).status).toBe(403);
+    expect((await ann.get(`/api/community/users/${bobUser.id}/routes`)).status).toBe(403);
   });
 });

@@ -21,6 +21,7 @@ const AccountDialog = ({ onClose }) => {
   const [deleteError, setDeleteError] = useState('');
   const [discoverable, setDiscoverable] = useState(user.discoverable !== false);
   const [allowFollow, setAllowFollow] = useState(user.allowFollow !== false);
+  const [defaultVisibility, setDefaultVisibility] = useState(user.defaultRouteVisibility === 'private' ? 'private' : 'public');
   const [privacyMessage, setPrivacyMessage] = useState('');
   const [privacyError, setPrivacyError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,7 @@ const AccountDialog = ({ onClose }) => {
       setName(user.name);
       setDiscoverable(user.discoverable !== false);
       setAllowFollow(user.allowFollow !== false);
+      setDefaultVisibility(user.defaultRouteVisibility === 'private' ? 'private' : 'public');
     }
   }, [user]);
 
@@ -94,6 +96,20 @@ const AccountDialog = ({ onClose }) => {
     } catch (error) {
       if (field === 'discoverable') setDiscoverable(previous);
       else setAllowFollow(previous);
+      setPrivacyError(error?.message || 'Could not save this setting.');
+    }
+  };
+
+  const changeDefaultVisibility = async (next) => {
+    const previous = defaultVisibility;
+    setDefaultVisibility(next);
+    setPrivacyMessage('');
+    setPrivacyError('');
+    try {
+      await updateAccount({ defaultRouteVisibility: next });
+      setPrivacyMessage('Saved.');
+    } catch (error) {
+      setDefaultVisibility(previous);
       setPrivacyError(error?.message || 'Could not save this setting.');
     }
   };
@@ -201,6 +217,18 @@ const AccountDialog = ({ onClose }) => {
               <span className="field-hint">Other people can follow you.</span>
             </span>
           </label>
+          <div className="form-group">
+            <label htmlFor="default-visibility">New routes</label>
+            <select
+              id="default-visibility"
+              value={defaultVisibility}
+              onChange={(event) => changeDefaultVisibility(event.target.value)}
+            >
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+            <p className="field-hint">A new route starts with this visibility. You can change it on the route.</p>
+          </div>
           {privacyError && <p className="alert alert-error">{privacyError}</p>}
           {privacyMessage && <p className="alert alert-success">{privacyMessage}</p>}
         </section>

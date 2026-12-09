@@ -15,12 +15,14 @@
  *   activities: string[],   // supported activities (see activities.js) this route counts
  *   autoImport: import('./autoImport').AutoImportSettings,
  *   workouts: import('./workout').Workout[],
+ *   visibility: 'public' | 'private' | 'friends',
  *   createdAt: string,
  * }} Route
  */
 import { createId } from '../lib/id.js';
 import { normalizeActivities } from './activities.js';
 import { resolveAutoImport, validateAutoImport } from './autoImport.js';
+import { normalizeVisibility } from './visibility.js';
 import { sortWorkoutsByDate, totalDistance } from './workout.js';
 
 export const ROUTE_LIMITS = Object.freeze({
@@ -72,6 +74,7 @@ export const createRoute = (details, geometry, now = new Date()) => {
     ...pickGeometry(geometry),
     autoImport: resolveAutoImport(null, details.autoImport, now, clean.activities),
     workouts: [],
+    visibility: normalizeVisibility(details.visibility),
     createdAt: new Date().toISOString(),
   };
 };
@@ -84,6 +87,7 @@ export const updateRoute = (route, details, geometry = route, now = new Date()) 
     ...clean,
     ...pickGeometry(geometry),
     autoImport: resolveAutoImport(route.autoImport, details.autoImport, now, clean.activities),
+    visibility: normalizeVisibility(details.visibility ?? route.visibility),
   };
 };
 

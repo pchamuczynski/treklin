@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { followUser, listFollowers, searchUsers, unfollowUser } from '../services/community/communityService';
+import { followUser, listFollowers, listFollowing, searchUsers, unfollowUser } from '../services/community/communityService';
 import AuthDialog from './AuthDialog';
 import './CommunityPanel.css';
 
@@ -12,8 +12,8 @@ const initials = (name) =>
     .map((part) => part[0].toUpperCase())
     .join('');
 
-const PersonRow = ({ person, pending, error, onToggle }) => (
-  <li>
+const PersonIdentity = ({ person }) => (
+  <>
     {person.avatarUrl ? (
       <img className="community-avatar" src={person.avatarUrl} alt="" width={32} height={32} />
     ) : (
@@ -22,6 +22,20 @@ const PersonRow = ({ person, pending, error, onToggle }) => (
       </span>
     )}
     <span className="community-name">{person.name}</span>
+  </>
+);
+
+const PersonRow = ({ person, pending, error, onToggle, onOpen }) => (
+  <li>
+    {person.canView && onOpen ? (
+      <button type="button" className="community-open" onClick={() => onOpen(person)} aria-label={`View ${person.name}'s routes`}>
+        <PersonIdentity person={person} />
+      </button>
+    ) : (
+      <div className="community-open">
+        <PersonIdentity person={person} />
+      </div>
+    )}
     {(person.following || person.canFollow) && (
       <button
         type="button"
@@ -36,10 +50,11 @@ const PersonRow = ({ person, pending, error, onToggle }) => (
   </li>
 );
 
-const CommunityPanel = ({ signedIn }) => {
+const CommunityPanel = ({ signedIn, onOpenPerson }) => {
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState([]);
   const [followers, setFollowers] = useState([]);
+  const [following, setFollowing] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState(null);
@@ -75,10 +90,11 @@ const CommunityPanel = ({ signedIn }) => {
   useEffect(() => {
     if (!signedIn) return undefined;
     const controller = new AbortController();
-    listFollowers({ signal: controller.signal })
-      .then((followerData) => {
+    Promise.all([listFollowers({ signal: controller.signal }), listFollowing({ signal: controller.signal })])
+      .then(([followerData, followingData]) => {
         if (controller.signal.aborted) return;
         setFollowers(followerData.users);
+        setFollowing(followingData.users);
       })
       .catch((err) => {
         if (controller.signal.aborted || err?.name === 'AbortError') return;
@@ -97,6 +113,11 @@ const CommunityPanel = ({ signedIn }) => {
       const update = (item) => (item.id === person.id ? { ...item, following } : item);
       setUsers((current) => current.map(update));
       setFollowers((current) => current.map(update));
+      setFollowing((current) => {
+        if (person.following) return current.filter((item) => item.id !== person.id);
+        if (current.some((item) => item.id === person.id)) return current.map(update);
+        return [{ ...person, following: true, canView: true }, ...current];
+      });
     } catch (err) {
       setActionError({ id: person.id, message: err?.message || 'Could not update this follow.' });
     } finally {
@@ -123,6 +144,25 @@ const CommunityPanel = ({ signedIn }) => {
   return (
     <div className="community-panel">
       <section className="community-followers">
+        <h3>Following</h3>
+        {following.length === 0 ? (
+          <p className="sidebar-empty">You are not following anyone yet.</p>
+        ) : (
+          <ul className="community-results">
+            {following.map((person) => (
+              <PersonRow
+                key={person.id}
+                person={person}
+                pending={pendingId === person.id}
+                error={actionError?.id === person.id ? actionError.message : ''}
+                onToggle={toggleFollow}
+                onOpen={onOpenPerson}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="community-followers">
         <h3>Followers</h3>
         {followers.length === 0 ? (
           <p className="sidebar-empty">No one follows you yet.</p>
@@ -135,6 +175,7 @@ const CommunityPanel = ({ signedIn }) => {
                 pending={pendingId === person.id}
                 error={actionError?.id === person.id ? actionError.message : ''}
                 onToggle={toggleFollow}
+                onOpen={onOpenPerson}
               />
             ))}
           </ul>
@@ -163,6 +204,7 @@ const CommunityPanel = ({ signedIn }) => {
               pending={pendingId === person.id}
               error={actionError?.id === person.id ? actionError.message : ''}
               onToggle={toggleFollow}
+              onOpen={onOpenPerson}
             />
           ))}
         </ul>

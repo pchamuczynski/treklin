@@ -30,6 +30,17 @@
   display: block;
 }
 
+.account-privacy select {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 15px;
+  background: white;
+}
+
 .account-delete {
   margin-top: 8px;
   padding-top: 4px;

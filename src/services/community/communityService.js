@@ -13,6 +13,11 @@ export const unfollowUser = (id) => apiRequest(`/community/users/${encodeURIComp
 
 export const listFollowers = ({ signal } = {}) => apiRequest('/community/followers', { signal });
 
+export const listFollowing = ({ signal } = {}) => apiRequest('/community/following', { signal });
+
+export const listPersonRoutes = (id, { signal } = {}) =>
+  apiRequest(`/community/users/${encodeURIComponent(id)}/routes`, { signal });
+
 export const listEvents = ({ signal } = {}) => apiRequest('/community/events', { signal });
 
 export const dismissEvent = (id) => apiRequest(`/community/events/${encodeURIComponent(id)}`, { method: 'DELETE' });

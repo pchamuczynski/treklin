@@ -36,6 +36,7 @@ describe('email + password', () => {
       isAdmin: false,
       discoverable: true,
       allowFollow: true,
+      defaultRouteVisibility: 'public',
     });
     const cookie = confirmed.headers['set-cookie'][0];
     expect(cookie).toMatch(/^mr_session=/);

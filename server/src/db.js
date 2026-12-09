@@ -125,6 +125,10 @@ const MIGRATIONS = [
   );
   CREATE INDEX email_confirmations_user_id ON email_confirmations(user_id);
   `,
+  // 9: the visibility applied when an account creates a route. Each route can still change it.
+  `
+  ALTER TABLE users ADD COLUMN default_route_visibility TEXT NOT NULL DEFAULT 'public';
+  `,
 ];
 
 /** Runs `fn` atomically; rolls back if it throws. */

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIVITIES } from '../domain/activities';
 import { IMPORT_SOURCE_IDS, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
 import { DEFAULT_ROUTE_ACTIVITIES, ROUTE_LIMITS, createRoute, updateRoute, validateRouteInput } from '../domain/route';
+import { normalizeVisibility } from '../domain/visibility';
 import { useConnectedSources } from '../hooks/useConnectedSources';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useRouteCalculation } from '../hooks/useRouteCalculation';
@@ -27,14 +28,16 @@ const importHint = (route) => {
  *   onPreview: (route: object | null) => void,
  *   onImportPast?: (routeId: string) => void,
  *   connectionVersion?: number,
+ *   defaultVisibility?: string,
  * }} props
  */
-const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connectionVersion = 0 }) => {
+const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connectionVersion = 0, defaultVisibility = 'public' }) => {
   const isEdit = Boolean(route);
   const [name, setName] = useState(route?.name ?? '');
   const [from, setFrom] = useState(route?.from ?? '');
   const [to, setTo] = useState(route?.to ?? '');
   const [activities, setActivities] = useState(route?.activities ?? DEFAULT_ROUTE_ACTIVITIES);
+  const [visibility, setVisibility] = useState(() => normalizeVisibility(route?.visibility ?? defaultVisibility));
   const [sources, setSources] = useState(() => new Set(route?.autoImport.sources ?? []));
   const sourcesTouched = useRef(isEdit);
   const [errors, setErrors] = useState({});
@@ -94,6 +97,7 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
       to,
       activities,
       autoImport: { enabled: chosen.length > 0, activities, sources: chosen },
+      visibility,
     };
     const validation = validateRouteInput(details);
     setErrors(validation);
@@ -157,6 +161,27 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
             invalid={Boolean(errors.activities)}
           />
           {errors.activities && <p className="field-error">{errors.activities}</p>}
+        </fieldset>
+
+        <fieldset className="form-group">
+          <legend className="form-legend">Who can see this route</legend>
+          <label className="checkbox-row">
+            <input type="radio" name="route-visibility" value="public" checked={visibility === 'public'} onChange={() => setVisibility('public')} />
+            Public
+          </label>
+          <label className="checkbox-row">
+            <input type="radio" name="route-visibility" value="private" checked={visibility === 'private'} onChange={() => setVisibility('private')} />
+            Private
+          </label>
+          {visibility === 'friends' && (
+            <label className="checkbox-row">
+              <input type="radio" name="route-visibility" value="friends" checked readOnly />
+              Friends only
+            </label>
+          )}
+          <p className="field-hint">
+            People you follow, and people who follow you, can open a public route. A private route stays on your map.
+          </p>
         </fieldset>
 
         <fieldset className="form-group auto-import">

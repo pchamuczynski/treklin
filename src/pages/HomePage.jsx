@@ -15,6 +15,7 @@ import { describeImportResult } from '../domain/overlap';
 import { readOverlapPolicy, subscribeOverlapPolicy, writeOverlapPolicy } from '../domain/overlapPolicy';
 import { updateRoute } from '../domain/route';
 import { useConnectedSources } from '../hooks/useConnectedSources';
+import { listPersonRoutes } from '../services/community/communityService';
 import { useAuth, useConfirm, useRoutes } from '../state/contexts';
 import { useCountryArrivals } from '../state/useCountryArrivals';
 import './HomePage.css';
@@ -66,6 +67,7 @@ const HomePage = () => {
   const [overlapPolicy, setOverlapPolicy] = useState(readOverlapPolicy);
   const seenRoutes = useRef(null);
   const selectedForAccount = useRef(null);
+  const viewingRef = useRef(null);
   const accountId = user?.id ?? null;
 
   // On arrival and after sign-in, show the first route. A later edit keeps the route the user picked.
@@ -83,8 +85,49 @@ const HomePage = () => {
   const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
   const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_QUERY).matches);
   const [routesOpen, setRoutesOpen] = useState(false);
+  const [viewing, setViewing] = useState(null);
+  const [viewRequest, setViewRequest] = useState(0);
+  viewingRef.current = viewing;
 
-  const selectedRoute = routes.find((route) => route.id === selectedRouteId) ?? null;
+  useEffect(() => {
+    setViewing(null);
+  }, [accountId]);
+
+  useEffect(() => {
+    if (!viewing?.id) return undefined;
+    const personId = viewing.id;
+    const controller = new AbortController();
+    listPersonRoutes(personId, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setViewing((current) =>
+          current?.id === personId
+            ? {
+                ...current,
+                name: data.user.name,
+                avatarUrl: data.user.avatarUrl,
+                routes: data.routes,
+                status: 'ready',
+                error: null,
+                selectedRouteId: topRouteId(data.routes),
+              }
+            : current,
+        );
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.name === 'AbortError') return;
+        setViewing((current) =>
+          current?.id === personId ? { ...current, status: 'error', error: err?.message || 'These routes could not be loaded.' } : current,
+        );
+      });
+    return () => controller.abort();
+  }, [viewing?.id]);
+
+  const showingPerson = Boolean(viewing);
+  const shownRoutes = showingPerson ? viewing.routes : routes;
+  const shownStatus = showingPerson ? viewing.status : status;
+  const shownSelectedId = showingPerson ? viewing.selectedRouteId : selectedRouteId;
+  const selectedRoute = shownRoutes.find((route) => route.id === shownSelectedId) ?? null;
   const importRoute = routes.find((route) => route.id === importRouteId) ?? null;
   const dialogRoute = dialog?.routeId ? routes.find((route) => route.id === dialog.routeId) : null;
   const dialogWorkout =
@@ -181,9 +224,30 @@ const HomePage = () => {
     setRoutesOpen(false);
   }, []);
   const handleSelectRoute = useCallback((routeId) => {
-    setSelectedRouteId(routeId);
+    setViewing((current) => (current ? { ...current, selectedRouteId: routeId } : current));
+    setSelectedRouteId((current) => (viewingRef.current ? current : routeId));
     setRoutesOpen(false);
   }, []);
+  const openPerson = useCallback((person) => {
+    setDialog(null);
+    setPreview(null);
+    setImportRouteId(null);
+    setViewRequest((count) => count + 1);
+    setViewing((current) => {
+      if (current?.id === person.id && current.status === 'ready') return current;
+      return {
+        id: person.id,
+        name: person.name,
+        avatarUrl: person.avatarUrl ?? null,
+        routes: [],
+        status: 'loading',
+        error: null,
+        selectedRouteId: null,
+      };
+    });
+    setRoutesOpen(true);
+  }, []);
+  const closeViewing = useCallback(() => setViewing(null), []);
   const handleAddWorkout = useCallback((routeId) => {
     setDialog({ type: 'addWorkout', routeId });
     setRoutesOpen(false);
@@ -249,9 +313,9 @@ const HomePage = () => {
         width={sidebarWidth}
         onWidthChange={handleSidebarWidth}
         onClose={closeRoutes}
-        routes={routes}
-        status={status}
-        selectedRouteId={selectedRouteId}
+        routes={shownRoutes}
+        status={shownStatus}
+        selectedRouteId={shownSelectedId}
         onSelectRoute={handleSelectRoute}
         onAddRoute={handleAddRoute}
         onEditRoute={handleEditRoute}
@@ -262,13 +326,18 @@ const HomePage = () => {
         onDeleteWorkout={handleDeleteWorkout}
         onDeleteWorkouts={handleDeleteWorkouts}
         signedIn={signedIn}
-        connectedSources={connected}
+        connectedSources={showingPerson ? null : connected}
         onToggleSource={toggleRouteSource}
+        readOnly={showingPerson}
+        viewingUser={viewing ? { id: viewing.id, name: viewing.name } : null}
+        onCloseViewing={closeViewing}
+        onOpenPerson={signedIn ? openPerson : undefined}
+        viewRequest={viewRequest}
       />
 
       <main className="map-area">
 
-        {countryArrivals.length > 0 && (
+        {!showingPerson && countryArrivals.length > 0 && (
           <div className="country-notices">
             {countryArrivals.map((arrival) => (
               <div key={arrival.id} className="page-alert alert alert-success country-notice" role="status">
@@ -291,7 +360,7 @@ const HomePage = () => {
             )}
           </div>
         )}
-        {completedNotice.length > 0 && (
+        {!showingPerson && completedNotice.length > 0 && (
           <div className="page-alert alert alert-success completion-notice" role="status">
             <span className="page-alert-text">{completionMessage(completedNotice)}</span>
             <button type="button" className="close-btn" onClick={() => setCompletedNotice([])} aria-label="Dismiss">
@@ -299,7 +368,7 @@ const HomePage = () => {
             </button>
           </div>
         )}
-        {importNotice && (
+        {!showingPerson && importNotice && (
           <div className="page-alert alert alert-info" role="status">
             <span className="page-alert-text">{importNotice}</span>
             <button type="button" className="close-btn" onClick={() => setImportNotice('')} aria-label="Dismiss">
@@ -315,12 +384,17 @@ const HomePage = () => {
             </button>
           </div>
         )}
-        {status === 'error' && (
+        {showingPerson && viewing.status === 'error' && (
+          <div className="page-alert alert alert-error" role="alert">
+            {viewing.error}
+          </div>
+        )}
+        {!showingPerson && status === 'error' && (
           <div className="page-alert alert alert-error" role="alert">
             Your routes could not be loaded: {error?.message}
           </div>
         )}
-        {saveError && (
+        {!showingPerson && saveError && (
           <div className="page-alert alert alert-error" role="alert">
             {saveError.message}
           </div>
@@ -363,6 +437,7 @@ const HomePage = () => {
               onPreview={setPreview}
               onImportPast={setImportRouteId}
               connectionVersion={connectionVersion}
+              defaultVisibility={user?.defaultRouteVisibility}
             />
           )}
         </div>

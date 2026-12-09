@@ -88,4 +88,19 @@ describe('account settings', () => {
     expect((await c.del('/api/account', { email: 'Runner@Example.com' })).status).toBe(204);
     expect(db.prepare('SELECT COUNT(*) AS total FROM users').get().total).toBe(0);
   });
+
+  it('stores the visibility used for new routes', async () => {
+    const server = createTestServer();
+    const c = server.client();
+    const created = await register(server, c);
+    expect(created.body.user.defaultRouteVisibility).toBe('public');
+
+    const saved = await c.patch('/api/account', { defaultRouteVisibility: 'private' });
+    expect(saved.status).toBe(200);
+    expect(saved.body.user.defaultRouteVisibility).toBe('private');
+    expect((await c.get('/api/auth/me')).body.user.defaultRouteVisibility).toBe('private');
+
+    expect((await c.patch('/api/account', { defaultRouteVisibility: 'friends' })).status).toBe(400);
+    expect((await c.get('/api/auth/me')).body.user.defaultRouteVisibility).toBe('private');
+  });
 });

@@ -27,6 +27,7 @@ describe('sanitizeRoutes', () => {
     expect(route.id).toBe('1718800000000');
     expect(route.createdAt).toBe('2025-06-19T10:00:00.000Z');
     expect(route).not.toHaveProperty('coveredDistance');
+    expect(route.visibility).toBe('public');
     expect(route.autoImport).toEqual({ enabled: false, activities: [], sources: [], since: null, excluded: [] });
     expect(route.workouts[0]).toMatchObject({ source: 'manual', externalId: null, createdAt: '2025-06-19T10:00:00.000Z' });
   });
@@ -45,6 +46,16 @@ describe('sanitizeRoutes', () => {
   it('maps legacy free-text route activities onto supported ones', () => {
     const [route] = sanitizeRoutes([{ ...legacyRoute, activities: ['running', 'cycling', 'Yoga', 'XC ski'] }]);
     expect(route.activities).toEqual(['Running', 'Cycling', 'Cross-country skiing']);
+  });
+
+  it('keeps public, private, and friends, and treats anything else as public', () => {
+    const routes = sanitizeRoutes([
+      { ...legacyRoute, id: 'public', visibility: 'public' },
+      { ...legacyRoute, id: 'private', visibility: 'private' },
+      { ...legacyRoute, id: 'friends', visibility: 'friends' },
+      { ...legacyRoute, id: 'other', visibility: 'secret' },
+    ]);
+    expect(routes.map((route) => route.visibility)).toEqual(['public', 'private', 'friends', 'public']);
   });
 
   it('removes duplicate ids and non-array input', () => {

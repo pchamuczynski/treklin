@@ -8,7 +8,8 @@
  * @typedef {{
  *   id: string, name: string, email?: string, avatarUrl?: string | null,
  *   hasPassword?: boolean, googleLinked?: boolean, isAdmin?: boolean,
- *   discoverable?: boolean, allowFollow?: boolean, isGuest: boolean,
+ *   discoverable?: boolean, allowFollow?: boolean, defaultRouteVisibility?: 'public' | 'private',
+ *   isGuest: boolean,
  * }} User
  */
 import { config } from '../../config/env';

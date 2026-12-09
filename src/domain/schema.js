@@ -7,6 +7,7 @@ import { isValidCoordinate } from '../lib/geo.js';
 import { isWorkoutActivity, normalizeActivities } from './activities.js';
 import { normalizeAutoImport } from './autoImport.js';
 import { ROUTE_LIMITS, cleanText } from './route.js';
+import { normalizeVisibility } from './visibility.js';
 import { WORKOUT_LIMITS, WORKOUT_SOURCES, durationSeconds, isValidIsoDate, sortWorkoutsByDate } from './workout.js';
 
 const SOURCES = new Set(Object.values(WORKOUT_SOURCES));
@@ -78,6 +79,7 @@ export const sanitizeRoute = (raw) => {
     // Routes saved before auto-import existed get it switched off.
     autoImport: normalizeAutoImport(raw.autoImport, activities),
     workouts: sortWorkoutsByDate(workouts),
+    visibility: normalizeVisibility(raw.visibility),
     createdAt,
   };
 };

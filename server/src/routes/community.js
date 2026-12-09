@@ -18,6 +18,10 @@ export const createCommunityRouter = ({ community }) => {
     res.json({ users: community.followers(req.user.id) });
   });
 
+  router.get('/following', (req, res) => {
+    res.json({ users: community.following(req.user.id) });
+  });
+
   router.get('/events', (req, res) => {
     res.json({ events: community.events(req.user.id) });
   });
@@ -37,6 +41,16 @@ export const createCommunityRouter = ({ community }) => {
     const { q = '' } = querySchema.parse(req.query);
     const query = q.trim();
     res.json({ users: query ? community.search(req.user.id, query) : [] });
+  });
+
+  router.get('/users/:id/routes', (req, res) => {
+    const { id } = idParams.parse(req.params);
+    try {
+      res.json(community.sharedRoutes(req.user.id, id));
+    } catch (error) {
+      if (error.status) throw new HttpError(error.status, error.message);
+      throw error;
+    }
   });
 
   router.post('/users/:id/follow', (req, res) => {

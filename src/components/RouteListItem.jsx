@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { completionDate, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
 import { getCoveredDistance, getProgress } from '../domain/route';
+import { normalizeVisibility, visibilityLabel } from '../domain/visibility';
 import { totalWorkoutDuration } from '../domain/workout';
 import { formatDate, formatDateTime, formatDistance, formatDuration, formatPercent, placeCity } from '../lib/format';
 import ActivityIcon from './ActivityIcon';
@@ -24,6 +25,7 @@ const RouteListItem = memo(function RouteListItem({
   signedIn = false,
   connectedSources = null,
   onToggleSource,
+  readOnly = false,
 }) {
   const progress = getProgress(route);
   const workoutCount = route.workouts.length;
@@ -40,6 +42,10 @@ const RouteListItem = memo(function RouteListItem({
     if (selectAllRef.current) selectAllRef.current.indeterminate = checked.length > 0 && !allChecked;
   }, [checked.length, allChecked]);
 
+  const visibilityMark = readOnly ? null : (
+    <span className="route-visibility">{visibilityLabel(normalizeVisibility(route.visibility))}</span>
+  );
+
   const toggleChecked = (workoutId) => {
     setCheckedIds((current) => {
       const next = new Set(current);
@@ -52,15 +58,17 @@ const RouteListItem = memo(function RouteListItem({
   return (
     <li
       className={`route-item ${isSelected ? 'selected' : ''} ${isDragging ? 'dragging' : ''} ${dropPlacement ? `drop-${dropPlacement}` : ''}`}
-      draggable
-      onDragStart={(e) => dragHandlers.onDragStart(e, route.id)}
-      onDragEnd={dragHandlers.onDragEnd}
-      onDragOver={(e) => dragHandlers.onDragOver(e, route.id)}
-      onDrop={(e) => dragHandlers.onDrop(e, route.id)}
+      draggable={!readOnly}
+      onDragStart={readOnly ? undefined : (e) => dragHandlers.onDragStart(e, route.id)}
+      onDragEnd={readOnly ? undefined : dragHandlers.onDragEnd}
+      onDragOver={readOnly ? undefined : (e) => dragHandlers.onDragOver(e, route.id)}
+      onDrop={readOnly ? undefined : (e) => dragHandlers.onDrop(e, route.id)}
     >
-      <div className="drag-handle" aria-hidden="true">
-        ⋮⋮
-      </div>
+      {!readOnly && (
+        <div className="drag-handle" aria-hidden="true">
+          ⋮⋮
+        </div>
+      )}
 
       <div className="route-content">
         <div className="route-fold-row">
@@ -75,11 +83,15 @@ const RouteListItem = memo(function RouteListItem({
             {folded ? '▶' : '▼'}
           </button>
           <button type="button" className="route-select" onClick={() => onSelect(route.id)} aria-pressed={isSelected}>
-            <span className="route-title">{route.name}</span>
+            <span className="route-title">
+              {route.name}
+              {!folded && visibilityMark}
+            </span>
             {folded ? (
               <span className="route-details">
                 <span className="route-path">
                   {placeCity(route.from)} → {placeCity(route.to)}
+                  {visibilityMark}
                 </span>
                 <span className="route-covered">
                   {formatDistance(getCoveredDistance(route))} / {formatDistance(route.distance)}
@@ -116,7 +128,7 @@ const RouteListItem = memo(function RouteListItem({
 
         <RouteBadges route={route} />
 
-        {!completed && signedIn && connectedSources && (
+        {!readOnly && !completed && signedIn && connectedSources && (
           <div className="route-sources">
             {connectedSources.length === 0 ? (
               <span className="route-auto-import">Connect Strava or Garmin to import workouts.</span>
@@ -168,18 +180,20 @@ const RouteListItem = memo(function RouteListItem({
               >
                 {isExpanded ? '▼' : '▶'}
               </button>
-              <button
-                type="button"
-                className="add-workout-mini-btn"
-                onClick={() => onAddWorkout(route.id)}
-                title="Add workout"
-                aria-label={`Add workout to ${route.name}`}
-              >
-                +
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="add-workout-mini-btn"
+                  onClick={() => onAddWorkout(route.id)}
+                  title="Add workout"
+                  aria-label={`Add workout to ${route.name}`}
+                >
+                  +
+                </button>
+              )}
             </div>
           </div>
-          {isExpanded && workoutCount > 0 && (
+          {isExpanded && !readOnly && workoutCount > 0 && (
             <label className="workout-select-all">
               <input
                 ref={selectAllRef}
@@ -195,14 +209,16 @@ const RouteListItem = memo(function RouteListItem({
               {workoutCount > 0 ? (
                 route.workouts.map((workout) => (
                   <li key={workout.id} className="workout-text-item">
-                    <label className="workout-row-check">
-                      <input
-                        type="checkbox"
-                        checked={checkedIds.has(workout.id)}
-                        onChange={() => toggleChecked(workout.id)}
-                        aria-label={`Select ${workout.activity} on ${formatDate(workout.date)}`}
-                      />
-                    </label>
+                    {!readOnly && (
+                      <label className="workout-row-check">
+                        <input
+                          type="checkbox"
+                          checked={checkedIds.has(workout.id)}
+                          onChange={() => toggleChecked(workout.id)}
+                          aria-label={`Select ${workout.activity} on ${formatDate(workout.date)}`}
+                        />
+                      </label>
+                    )}
                     <span className="workout-text-body">
                       <span className="workout-date">{formatDate(workout.date)}</span>
                       <span className="workout-text-info">
@@ -211,24 +227,26 @@ const RouteListItem = memo(function RouteListItem({
                         <span className="workout-distance">{formatDistance(workout.distance)}</span>
                       </span>
                     </span>
-                    <span className="item-actions">
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        onClick={() => onEditWorkout(route.id, workout.id)}
-                        title="Edit workout"
-                      >
-                        ✏️
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-danger"
-                        onClick={(e) => onDeleteWorkout(route.id, workout.id, e.currentTarget)}
-                        title="Delete workout"
-                      >
-                        🗑️
-                      </button>
-                    </span>
+                    {!readOnly && (
+                      <span className="item-actions">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => onEditWorkout(route.id, workout.id)}
+                          title="Edit workout"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn-danger"
+                          onClick={(e) => onDeleteWorkout(route.id, workout.id, e.currentTarget)}
+                          title="Delete workout"
+                        >
+                          🗑️
+                        </button>
+                      </span>
+                    )}
                   </li>
                 ))
               ) : (
@@ -236,7 +254,7 @@ const RouteListItem = memo(function RouteListItem({
               )}
             </ul>
           )}
-          {isExpanded && checked.length > 0 && (
+          {isExpanded && !readOnly && checked.length > 0 && (
             <button
               type="button"
               className="delete-workouts-btn"
@@ -248,14 +266,16 @@ const RouteListItem = memo(function RouteListItem({
         </div>}
       </div>
 
-      <div className="item-actions">
-        <button type="button" className="icon-btn" onClick={() => onEdit(route.id)} title="Edit route">
-          ✏️
-        </button>
-        <button type="button" className="icon-btn icon-btn-danger" onClick={(e) => onDelete(route.id, e.currentTarget)} title="Delete route">
-          🗑️
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="item-actions">
+          <button type="button" className="icon-btn" onClick={() => onEdit(route.id)} title="Edit route">
+            ✏️
+          </button>
+          <button type="button" className="icon-btn icon-btn-danger" onClick={(e) => onDelete(route.id, e.currentTarget)} title="Delete route">
+            🗑️
+          </button>
+        </div>
+      )}
     </li>
   );
 });

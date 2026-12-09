@@ -12,6 +12,7 @@ export const toPublicUser = (row) => ({
   isAdmin: Boolean(row.is_admin),
   discoverable: row.discoverable == null ? true : Boolean(row.discoverable),
   allowFollow: row.allow_follow == null ? true : Boolean(row.allow_follow),
+  defaultRouteVisibility: row.default_route_visibility === 'private' ? 'private' : 'public',
 });
 
 /** Account fields an admin may see. Still excludes hashes and provider ids. */
@@ -46,7 +47,9 @@ export const createUserRepository = (db, { adminEmails = [] } = {}) => {
   const renameStmt = db.prepare('UPDATE users SET name = ?, updated_at = ? WHERE id = ?');
   const setPasswordStmt = db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?');
   const deleteStmt = db.prepare('DELETE FROM users WHERE id = ?');
-  const updatePrivacyStmt = db.prepare('UPDATE users SET discoverable = ?, allow_follow = ?, updated_at = ? WHERE id = ?');
+  const updatePrivacyStmt = db.prepare(
+    'UPDATE users SET discoverable = ?, allow_follow = ?, default_route_visibility = ?, updated_at = ? WHERE id = ?',
+  );
   const setAdminFlag = db.prepare('UPDATE users SET is_admin = ? WHERE id = ?');
   const listStmt = db.prepare(`
     SELECT * FROM users
@@ -119,13 +122,19 @@ export const createUserRepository = (db, { adminEmails = [] } = {}) => {
     deleteAccount(id) {
       return deleteStmt.run(id).changes === 1;
     },
-    /** Updates who may find this account and who may follow it. Omitted fields stay as they are. */
-    updatePrivacy(id, { discoverable, allowFollow }) {
+    /** Updates who may find this account, who may follow it, and the visibility of new routes. Omitted fields stay as they are. */
+    updatePrivacy(id, { discoverable, allowFollow, defaultRouteVisibility }) {
       const current = byId.get(id);
       if (!current) return null;
+      const visibility = defaultRouteVisibility === 'private' || defaultRouteVisibility === 'public'
+        ? defaultRouteVisibility
+        : current.default_route_visibility === 'private'
+          ? 'private'
+          : 'public';
       updatePrivacyStmt.run(
         discoverable == null ? current.discoverable : discoverable ? 1 : 0,
         allowFollow == null ? current.allow_follow : allowFollow ? 1 : 0,
+        visibility,
         new Date().toISOString(),
         id,
       );

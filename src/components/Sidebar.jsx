@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isRouteCompleted } from '../domain/autoImport';
 import Brand from './Brand';
 import CommunityPanel from './CommunityPanel';
@@ -39,6 +39,11 @@ const Sidebar = ({
   signedIn = false,
   connectedSources = null,
   onToggleSource,
+  readOnly = false,
+  viewingUser = null,
+  onCloseViewing,
+  onOpenPerson,
+  viewRequest = 0,
 }) => {
   const [draggedId, setDraggedId] = useState(null);
   const [dropTargetId, setDropTargetId] = useState(null);
@@ -47,6 +52,13 @@ const Sidebar = ({
   const [tab, setTab] = useState('routes');
   const [activeOpen, setActiveOpen] = useState(true);
   const [completedOpen, setCompletedOpen] = useState(false);
+
+  useEffect(() => {
+    if (!viewRequest) return;
+    setTab('routes');
+    setActiveOpen(true);
+    setCompletedOpen(true);
+  }, [viewRequest]);
   const widthRef = useRef(width);
   widthRef.current = width;
 
@@ -142,6 +154,7 @@ const Sidebar = ({
           onDeleteWorkout={onDeleteWorkout}
           onDeleteWorkouts={onDeleteWorkouts}
           dragHandlers={dragHandlers}
+          readOnly={readOnly}
           signedIn={signedIn}
           connectedSources={connectedSources}
           onToggleSource={onToggleSource}
@@ -169,15 +182,27 @@ const Sidebar = ({
       </div>
       <div className="sidebar-content">
         {tab === 'community' ? (
-          <CommunityPanel signedIn={signedIn} />
+          <CommunityPanel signedIn={signedIn} onOpenPerson={onOpenPerson} />
         ) : (
           <>
-            <button type="button" className="add-route-btn" onClick={onAddRoute} disabled={status !== 'ready'}>
-              Add Route
-            </button>
+            {viewingUser && (
+              <div className="viewing-person">
+                <p>{`${viewingUser.name}'s routes`}</p>
+                <button type="button" className="btn btn-secondary btn-small" onClick={onCloseViewing}>
+                  My routes
+                </button>
+              </div>
+            )}
+            {!readOnly && (
+              <button type="button" className="add-route-btn" onClick={onAddRoute} disabled={status !== 'ready'}>
+                Add Route
+              </button>
+            )}
 
             {status === 'ready' && routes.length === 0 && (
-              <p className="sidebar-empty">No routes yet. Add one to start your journey.</p>
+              <p className="sidebar-empty">
+                {viewingUser ? `${viewingUser.name} has no routes yet.` : 'No routes yet. Add one to start your journey.'}
+              </p>
             )}
 
             {active.length > 0 && (
