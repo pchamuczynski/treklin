@@ -6,6 +6,7 @@
  * point. The starting country is unreached while there is no marker.
  */
 import { feature, iso1A2Code } from '@rapideditor/country-coder';
+import { getLocale, translate } from '../i18n/translate.js';
 import { cumulativeDistances, isValidCoordinate, pointAtFraction } from '../lib/geo.js';
 
 const SAMPLE_METERS = 500;
@@ -19,6 +20,18 @@ const countryCodeAt = (lng, lat) => {
 };
 
 const countryName = (code) => feature(code)?.properties?.nameEn || code;
+
+/** Country name in the language chosen in the user menu. Unknown codes keep the stored name. */
+export const localizedCountryName = (code, fallback = '') => {
+  if (typeof code !== 'string' || !CODE.test(code)) return fallback || code || '';
+  try {
+    const label = new Intl.DisplayNames([getLocale()], { type: 'region' }).of(code);
+    if (label && label.toUpperCase() !== code) return label;
+  } catch {
+    // The runtime has no display names for this locale.
+  }
+  return fallback || countryName(code);
+};
 
 const codeAtDistance = (path, cumulative, total, distance, lookup) => {
   const [lat, lng] = pointAtFraction(path, cumulative, total === 0 ? 0 : distance / total);
@@ -94,4 +107,8 @@ export const countriesEnteredBetween = (countries, before, after) => {
 };
 
 /** One sentence for a single country the marker just entered. */
-export const describeCountryArrival = (arrival) => `You entered ${arrival.name} on ${arrival.routeName}.`;
+export const describeCountryArrival = (arrival) =>
+  translate('country.entered', {
+    country: localizedCountryName(arrival.code, arrival.name),
+    route: arrival.routeName,
+  });

@@ -3,12 +3,15 @@
  * Everything starts checked. Select all toggles the visible list.
  */
 import { useEffect, useRef } from 'react';
+import { activityName } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { formatDate, formatDistance } from '../lib/format';
 import ActivityIcon from './ActivityIcon';
 import { workoutKey } from './workoutChoice';
 import './WorkoutCheckList.css';
 
 const WorkoutCheckList = ({ workouts, selectedKeys, takenKeys, onToggle, onSetAll }) => {
+  const { t } = useI18n();
   const selectedCount = workouts.reduce((count, workout) => count + (selectedKeys.has(workoutKey(workout)) ? 1 : 0), 0);
   const allChecked = workouts.length > 0 && selectedCount === workouts.length;
   const selectAllRef = useRef(null);
@@ -22,10 +25,10 @@ const WorkoutCheckList = ({ workouts, selectedKeys, takenKeys, onToggle, onSetAl
       <div className="workout-check-toolbar">
         <label className="workout-select-all">
           <input ref={selectAllRef} type="checkbox" checked={allChecked} onChange={() => onSetAll(!allChecked)} />
-          Select all
+          {t('check.selectAll')}
         </label>
         <span className="workout-check-count">
-          {selectedCount} of {workouts.length}
+          {t('check.count', { selected: selectedCount, total: workouts.length })}
         </span>
       </div>
       <ul className="workout-check-list">
@@ -39,10 +42,10 @@ const WorkoutCheckList = ({ workouts, selectedKeys, takenKeys, onToggle, onSetAl
                   <span className="workout-check-date">{formatDate(workout.date)}</span>
                   <span className="workout-check-activity">
                     <ActivityIcon activity={workout.activity} size={14} />
-                    <strong>{workout.activity}</strong>
+                    <strong>{activityName(workout.activity)}</strong>
                   </span>
                   <span>{formatDistance(workout.distance)}</span>
-                  {takenKeys?.has(key) && <span className="workout-check-taken">Already added</span>}
+                  {takenKeys?.has(key) && <span className="workout-check-taken">{t('check.already')}</span>}
                 </span>
               </label>
             </li>

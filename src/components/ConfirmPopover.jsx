@@ -5,10 +5,13 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 import { placeNextTo } from '../lib/placement';
 import './ConfirmPopover.css';
 
-const ConfirmPopover = ({ anchor, message, confirmLabel = 'Delete', onConfirm, onCancel }) => {
+const ConfirmPopover = ({ anchor, message, confirmLabel, onConfirm, onCancel }) => {
+  const { t } = useI18n();
+  const confirmText = confirmLabel || t('common.delete');
   const popoverRef = useRef(null);
   const cancelRef = useRef(null);
   const [position, setPosition] = useState(null);
@@ -80,10 +83,10 @@ const ConfirmPopover = ({ anchor, message, confirmLabel = 'Delete', onConfirm, o
       </p>
       <div className="confirm-popover-actions">
         <button ref={cancelRef} type="button" className="btn btn-secondary btn-small" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" className="btn btn-danger btn-small" onClick={onConfirm}>
-          {confirmLabel}
+          {confirmText}
         </button>
       </div>
     </div>,

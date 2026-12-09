@@ -3,6 +3,7 @@
  * A workout without a start time cannot overlap anything. One without a duration
  * is a single instant at its start.
  */
+import { translate } from '../i18n/translate.js';
 
 export const OVERLAP_POLICIES = Object.freeze([
   { id: 'old', label: 'Keep old' },
@@ -53,21 +54,25 @@ export const countOverlappingImports = (existing, incoming) =>
 export const describeImportResult = ({ added = 0, filled = 0, overlaps = 0, removed = 0, policy = 'both', name = '' } = {}) => {
   const sentences = [];
   if (added > 0) {
-    const place = name ? ` to ${name}` : '';
-    sentences.push(`Added ${added} workout${added === 1 ? '' : 's'}${place}.`);
+    const key = name
+      ? added === 1
+        ? 'import.addedNamedOne'
+        : 'import.addedNamed'
+      : added === 1
+        ? 'import.addedOne'
+        : 'import.added';
+    sentences.push(translate(key, { count: added, name }));
   }
-  if (filled > 0) sentences.push(`Recorded the elapsed time on ${filled} workout${filled === 1 ? '' : 's'}.`);
+  if (filled > 0) sentences.push(translate(filled === 1 ? 'import.filledOne' : 'import.filled', { count: filled }));
   if (overlaps > 0 && policy === 'old') {
-    sentences.push(`${overlaps} overlapping workout${overlaps === 1 ? ' was' : 's were'} left out.`);
+    sentences.push(translate(overlaps === 1 ? 'import.leftOne' : 'import.left', { count: overlaps }));
   }
   if (overlaps > 0 && policy === 'new') {
-    sentences.push(
-      `${overlaps} overlapping workout${overlaps === 1 ? '' : 's'} replaced ${removed} already on the route.`,
-    );
+    sentences.push(translate(overlaps === 1 ? 'import.replacedOne' : 'import.replaced', { count: overlaps, removed }));
   }
   if (overlaps > 0 && policy === 'both') {
-    sentences.push(`${overlaps} workout${overlaps === 1 ? ' overlaps' : 's overlap'} existing ones. Both were kept.`);
+    sentences.push(translate(overlaps === 1 ? 'import.bothOne' : 'import.both', { count: overlaps }));
   }
-  if (sentences.length === 0) return 'Nothing new was added. These workouts may already be on the route.';
+  if (sentences.length === 0) return translate('import.nothing');
   return sentences.join(' ');
 };

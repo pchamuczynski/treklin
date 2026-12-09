@@ -1,3 +1,5 @@
+import { getLocale } from '../i18n/translate.js';
+
 /** Place labels are "City, county, country". The folded route shows the city. */
 export const placeCity = (label) => String(label ?? '').split(',')[0].trim();
 
@@ -21,7 +23,7 @@ export const formatPercent = (ratio) => `${Math.round((Number(ratio) || 0) * 100
 export const formatDate = (isoDate) => {
   const [year, month, day] = String(isoDate).split('-').map(Number);
   if (!year || !month || !day) return String(isoDate);
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+  return new Date(year, month - 1, day).toLocaleDateString(getLocale(), {
     month: 'short',
     day: 'numeric',
     year: '2-digit',
@@ -30,7 +32,7 @@ export const formatDate = (isoDate) => {
 
 /** Local date and time of an ISO timestamp, e.g. "Sep 24, 2026, 02:15 PM". */
 export const formatDateTime = (isoTimestamp) =>
-  new Date(isoTimestamp).toLocaleString('en-US', {
+  new Date(isoTimestamp).toLocaleString(getLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

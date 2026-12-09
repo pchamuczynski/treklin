@@ -86,6 +86,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 500px) {
+  .sidebar {
+    height: min(88dvh, 640px);
   }
 }
 

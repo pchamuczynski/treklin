@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isRouteCompleted } from '../domain/autoImport';
+import { useI18n } from '../i18n/useI18n';
 import Brand from './Brand';
 import CommunityPanel from './CommunityPanel';
 import RouteListItem from './RouteListItem';
@@ -45,6 +46,7 @@ const Sidebar = ({
   onOpenPerson,
   viewRequest = 0,
 }) => {
+  const { t } = useI18n();
   const [draggedId, setDraggedId] = useState(null);
   const [dropTargetId, setDropTargetId] = useState(null);
   const draggedIdRef = useRef(null);
@@ -164,20 +166,20 @@ const Sidebar = ({
   );
 
   return (
-    <aside className="sidebar" aria-label={tab === 'routes' ? 'Routes' : 'Community'}>
+    <aside className="sidebar" aria-label={tab === 'routes' ? t('nav.routes') : t('nav.community')}>
       <div className="sidebar-header">
         <Brand heading />
-        {status === 'loading' && tab === 'routes' && <span className="spinner" aria-label="Loading routes" />}
-        <button type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
+        {status === 'loading' && tab === 'routes' && <span className="spinner" aria-label={t('nav.loadingRoutes')} />}
+        <button type="button" className="sidebar-close" onClick={onClose} aria-label={t('common.close')}>
           ×
         </button>
       </div>
-      <div className="sidebar-tabs" role="tablist" aria-label="Sidebar">
+      <div className="sidebar-tabs" role="tablist" aria-label={t('nav.sidebar')}>
         <button type="button" role="tab" aria-selected={tab === 'routes'} className="sidebar-tab" onClick={() => setTab('routes')}>
-          Routes
+          {t('nav.routes')}
         </button>
         <button type="button" role="tab" aria-selected={tab === 'community'} className="sidebar-tab" onClick={() => setTab('community')}>
-          Community
+          {t('nav.community')}
         </button>
       </div>
       <div className="sidebar-content">
@@ -187,33 +189,33 @@ const Sidebar = ({
           <>
             {viewingUser && (
               <div className="viewing-person">
-                <p>{`${viewingUser.name}'s routes`}</p>
+                <p>{t('nav.personRoutes', { name: viewingUser.name })}</p>
                 <button type="button" className="btn btn-secondary btn-small" onClick={onCloseViewing}>
-                  My routes
+                  {t('nav.myRoutes')}
                 </button>
               </div>
             )}
             {!readOnly && (
               <button type="button" className="add-route-btn" onClick={onAddRoute} disabled={status !== 'ready'}>
-                Add Route
+                {t('nav.addRoute')}
               </button>
             )}
 
             {status === 'ready' && routes.length === 0 && (
               <p className="sidebar-empty">
-                {viewingUser ? `${viewingUser.name} has no routes yet.` : 'No routes yet. Add one to start your journey.'}
+                {viewingUser ? t('nav.noRoutesPerson', { name: viewingUser.name }) : t('nav.noRoutes')}
               </p>
             )}
 
             {active.length > 0 && (
-              <RouteSection title="Active routes" count={active.length} open={activeOpen} onToggle={() => setActiveOpen((open) => !open)}>
+              <RouteSection title={t('nav.active')} count={active.length} open={activeOpen} onToggle={() => setActiveOpen((open) => !open)}>
                 {renderRoutes(active)}
               </RouteSection>
             )}
 
             {completed.length > 0 && (
               <RouteSection
-                title="Completed routes"
+                title={t('nav.completed')}
                 count={completed.length}
                 open={completedOpen}
                 onToggle={() => setCompletedOpen((open) => !open)}
@@ -228,7 +230,7 @@ const Sidebar = ({
         className="sidebar-resize"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize routes panel"
+        aria-label={t('nav.resize')}
         aria-valuemin={240}
         aria-valuemax={640}
         aria-valuenow={width}

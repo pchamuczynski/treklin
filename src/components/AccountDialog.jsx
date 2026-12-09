@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { VISIBILITY_CHOICES, normalizeVisibility, visibilityLabel } from '../domain/visibility';
+import { translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useAuth } from '../state/contexts';
 import './AccountDialog.css';
@@ -9,6 +11,7 @@ const PASSWORD_MIN_LENGTH = 8;
 
 /** Account settings over the map, so closing it leaves the route you were looking at. */
 const AccountDialog = ({ onClose }) => {
+  const { t } = useI18n();
   const { user, updateAccount, deleteAccount } = useAuth();
   const [name, setName] = useState(user.name ?? '');
   const [nameMessage, setNameMessage] = useState('');
@@ -50,9 +53,9 @@ const AccountDialog = ({ onClose }) => {
     try {
       const saved = await updateAccount({ name });
       setName(saved.name);
-      setNameMessage('Name saved.');
+      setNameMessage('account.nameSaved');
     } catch (error) {
-      setNameError(error?.message || 'Could not save your name.');
+      setNameError(error?.message || 'account.nameFailed');
     } finally {
       setBusy(false);
     }
@@ -63,11 +66,11 @@ const AccountDialog = ({ onClose }) => {
     setPasswordMessage('');
     setPasswordError('');
     if (nextPassword.length < PASSWORD_MIN_LENGTH) {
-      setPasswordError(`Password must be at least ${PASSWORD_MIN_LENGTH} characters`);
+      setPasswordError(t('account.passwordShort', { count: PASSWORD_MIN_LENGTH }));
       return;
     }
     if (nextPassword !== confirmPassword) {
-      setPasswordError('Enter the same password twice.');
+      setPasswordError('account.passwordMismatch');
       return;
     }
     setBusy(true);
@@ -79,9 +82,9 @@ const AccountDialog = ({ onClose }) => {
       setCurrentPassword('');
       setNextPassword('');
       setConfirmPassword('');
-      setPasswordMessage(user.hasPassword ? 'Password saved.' : 'Password saved. You can sign in with it.');
+      setPasswordMessage(user.hasPassword ? 'account.passwordSaved' : 'account.passwordSet');
     } catch (error) {
-      setPasswordError(error?.message || 'Could not save your password.');
+      setPasswordError(error?.message || 'account.passwordFailed');
     } finally {
       setBusy(false);
     }
@@ -99,10 +102,10 @@ const AccountDialog = ({ onClose }) => {
     setPrivacyError('');
     try {
       await updateAccount({ [field]: next });
-      setPrivacyMessage('Saved.');
+      setPrivacyMessage('common.saved');
     } catch (error) {
       setField(previous);
-      setPrivacyError(error?.message || 'Could not save this setting.');
+      setPrivacyError(error?.message || 'account.saveFailed');
     }
   };
 
@@ -113,10 +116,10 @@ const AccountDialog = ({ onClose }) => {
     setPrivacyError('');
     try {
       await updateAccount({ defaultRouteVisibility: next });
-      setPrivacyMessage('Saved.');
+      setPrivacyMessage('common.saved');
     } catch (error) {
       setDefaultVisibility(previous);
-      setPrivacyError(error?.message || 'Could not save this setting.');
+      setPrivacyError(error?.message || 'account.saveFailed');
     }
   };
 
@@ -128,7 +131,7 @@ const AccountDialog = ({ onClose }) => {
       await deleteAccount(user.hasPassword ? { currentPassword: deleteConfirm } : { email: deleteConfirm });
       onClose();
     } catch (error) {
-      setDeleteError(error?.message || 'Could not delete your account.');
+      setDeleteError(error?.message || 'account.deleteFailed');
       setBusy(false);
     }
   };
@@ -138,35 +141,35 @@ const AccountDialog = ({ onClose }) => {
       <div className="dialog account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
         <div className="dialog-header">
           <div>
-            <h3 id="account-title">Account</h3>
+            <h3 id="account-title">{t('account.title')}</h3>
             <p className="dialog-subtitle">{user.email}</p>
           </div>
-          <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="close-btn" onClick={onClose} aria-label={t('common.close')}>
             ×
           </button>
         </div>
 
         <form onSubmit={saveName}>
-          <h2>Name</h2>
+          <h2>{t('account.nameHeading')}</h2>
           <div className="form-group">
-            <label htmlFor="account-name">Name</label>
+            <label htmlFor="account-name">{t('common.name')}</label>
             <input id="account-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} autoComplete="name" />
           </div>
-          {nameError && <p className="alert alert-error">{nameError}</p>}
-          {nameMessage && <p className="alert alert-success">{nameMessage}</p>}
+          {nameError && <p className="alert alert-error">{translateText(nameError)}</p>}
+          {nameMessage && <p className="alert alert-success">{translateText(nameMessage)}</p>}
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              Save name
+              {t('account.saveName')}
             </button>
           </div>
         </form>
 
         <form onSubmit={savePassword}>
-          <h2>{user.hasPassword ? 'Password' : 'Set a password'}</h2>
-          {!user.hasPassword && <p>You can then sign in with this password as well as Google.</p>}
+          <h2>{user.hasPassword ? t('account.password') : t('account.setPasswordHeading')}</h2>
+          {!user.hasPassword && <p>{t('account.passwordHint')}</p>}
           {user.hasPassword && (
             <div className="form-group">
-              <label htmlFor="current-password">Current password</label>
+              <label htmlFor="current-password">{t('account.currentPassword')}</label>
               <input
                 id="current-password"
                 type="password"
@@ -177,7 +180,7 @@ const AccountDialog = ({ onClose }) => {
             </div>
           )}
           <div className="form-group">
-            <label htmlFor="new-password">New password</label>
+            <label htmlFor="new-password">{t('account.newPassword')}</label>
             <input
               id="new-password"
               type="password"
@@ -186,10 +189,10 @@ const AccountDialog = ({ onClose }) => {
               autoComplete="new-password"
               minLength={PASSWORD_MIN_LENGTH}
             />
-            <p className="field-hint">At least {PASSWORD_MIN_LENGTH} characters.</p>
+            <p className="field-hint">{t('account.passwordLength', { count: PASSWORD_MIN_LENGTH })}</p>
           </div>
           <div className="form-group">
-            <label htmlFor="confirm-password">Confirm new password</label>
+            <label htmlFor="confirm-password">{t('account.confirmPassword')}</label>
             <input
               id="confirm-password"
               type="password"
@@ -198,29 +201,29 @@ const AccountDialog = ({ onClose }) => {
               autoComplete="new-password"
             />
           </div>
-          {passwordError && <p className="alert alert-error">{passwordError}</p>}
-          {passwordMessage && <p className="alert alert-success">{passwordMessage}</p>}
+          {passwordError && <p className="alert alert-error">{translateText(passwordError)}</p>}
+          {passwordMessage && <p className="alert alert-success">{translateText(passwordMessage)}</p>}
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {user.hasPassword ? 'Save password' : 'Set password'}
+              {user.hasPassword ? t('account.savePassword') : t('account.setPasswordButton')}
             </button>
           </div>
         </form>
 
         <section className="account-privacy">
-          <h2>Privacy</h2>
+          <h2>{t('account.privacy')}</h2>
           <label className="privacy-choice">
             <input type="checkbox" checked={discoverable} onChange={(event) => changePrivacy('discoverable', event.target.checked)} />
             <span>
-              Visible to other users
-              <span className="field-hint">Other people can find you by name.</span>
+              {t('account.visible')}
+              <span className="field-hint">{t('account.visibleHint')}</span>
             </span>
           </label>
           <label className="privacy-choice">
             <input type="checkbox" checked={allowFollow} onChange={(event) => changePrivacy('allowFollow', event.target.checked)} />
             <span>
-              Allow others to follow you
-              <span className="field-hint">Other people can follow you.</span>
+              {t('account.allowFollow')}
+              <span className="field-hint">{t('account.allowFollowHint')}</span>
             </span>
           </label>
           <label className="privacy-choice">
@@ -230,12 +233,12 @@ const AccountDialog = ({ onClose }) => {
               onChange={(event) => changePrivacy('allowFriendInvites', event.target.checked)}
             />
             <span>
-              Accept friend invitations
-              <span className="field-hint">Other people can invite you to be friends.</span>
+              {t('account.allowFriends')}
+              <span className="field-hint">{t('account.allowFriendsHint')}</span>
             </span>
           </label>
           <div className="form-group">
-            <label htmlFor="default-visibility">New routes are visible to</label>
+            <label htmlFor="default-visibility">{t('visibility.accountLabel')}</label>
             <select
               id="default-visibility"
               value={defaultVisibility}
@@ -247,17 +250,17 @@ const AccountDialog = ({ onClose }) => {
                 </option>
               ))}
             </select>
-            <p className="field-hint">You can change this on the route.</p>
+            <p className="field-hint">{t('visibility.hint')}</p>
           </div>
-          {privacyError && <p className="alert alert-error">{privacyError}</p>}
-          {privacyMessage && <p className="alert alert-success">{privacyMessage}</p>}
+          {privacyError && <p className="alert alert-error">{translateText(privacyError)}</p>}
+          {privacyMessage && <p className="alert alert-success">{translateText(privacyMessage)}</p>}
         </section>
 
         <form className="account-delete" onSubmit={removeAccount}>
-          <h2>Delete account</h2>
-          <p>This removes your account, your routes, and any connected apps.</p>
+          <h2>{t('account.delete')}</h2>
+          <p>{t('account.deleteHint')}</p>
           <div className="form-group">
-            <label htmlFor="delete-confirm">{user.hasPassword ? 'Current password' : 'Email address'}</label>
+            <label htmlFor="delete-confirm">{user.hasPassword ? t('account.deletePassword') : t('account.deleteEmail')}</label>
             <input
               id="delete-confirm"
               type={user.hasPassword ? 'password' : 'email'}
@@ -266,10 +269,10 @@ const AccountDialog = ({ onClose }) => {
               autoComplete={user.hasPassword ? 'current-password' : 'email'}
             />
           </div>
-          {deleteError && <p className="alert alert-error">{deleteError}</p>}
+          {deleteError && <p className="alert alert-error">{translateText(deleteError)}</p>}
           <div className="form-actions">
             <button type="submit" className="btn btn-danger" disabled={busy}>
-              Delete account
+              {t('account.deleteButton')}
             </button>
           </div>
         </form>

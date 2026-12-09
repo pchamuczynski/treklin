@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import AccountMenu from '../components/AccountMenu';
 import NotificationBell from '../components/NotificationBell';
 import Brand from '../components/Brand';
@@ -45,13 +47,15 @@ const readSidebarWidth = () => {
 /** The first route in the list: active routes are shown above completed ones. */
 const topRouteId = (routes) => (routes.find((route) => !isRouteCompleted(route)) ?? routes[0])?.id ?? null;
 
-const completionMessage = (finished) => {
+const completionMessage = (finished, t) => {
   const names = finished.map((route) => route.name);
-  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  return `Congratulations! You completed ${list}.`;
+  if (names.length === 1) return t('completion.one', { name: names[0] });
+  const list = t('completion.join', { left: names.slice(0, -1).join(', '), right: names.at(-1) });
+  return t('completion.many', { list });
 };
 
 const HomePage = () => {
+  const { t } = useI18n();
   const { routes, status, error, saveError, actions } = useRoutes();
   const { user, notice, dismissNotice } = useAuth();
   const confirm = useConfirm();
@@ -259,29 +263,29 @@ const HomePage = () => {
 
   const handleDeleteRoute = useCallback(
     async (routeId, anchor) => {
-      const confirmed = await confirm({ anchor, message: 'Delete this route and all its workouts?' });
+      const confirmed = await confirm({ anchor, message: t('route.deleteConfirm') });
       if (!confirmed) return;
       actions.deleteRoute(routeId);
       setSelectedRouteId((current) => (current === routeId ? null : current));
       setDialog((current) => (current?.routeId === routeId ? null : current));
     },
-    [actions, confirm],
+    [actions, confirm, t],
   );
 
   const handleDeleteWorkout = useCallback(
     async (routeId, workoutId, anchor) => {
-      if (await confirm({ anchor, message: 'Delete this workout?' })) actions.deleteWorkout(routeId, workoutId);
+      if (await confirm({ anchor, message: t('route.deleteWorkoutConfirm') })) actions.deleteWorkout(routeId, workoutId);
     },
-    [actions, confirm],
+    [actions, confirm, t],
   );
 
   const handleDeleteWorkouts = useCallback(
     async (routeId, workoutIds, anchor) => {
       const count = workoutIds.length;
-      const message = count === 1 ? 'Delete this workout?' : `Delete ${count} workouts?`;
-      if (await confirm({ anchor, message, confirmLabel: 'Delete selected' })) actions.deleteWorkouts(routeId, workoutIds);
+      const message = count === 1 ? t('route.deleteWorkoutsOne') : t('route.deleteWorkouts', { count });
+      if (await confirm({ anchor, message, confirmLabel: t('route.deleteSelected') })) actions.deleteWorkouts(routeId, workoutIds);
     },
-    [actions, confirm],
+    [actions, confirm, t],
   );
 
   const handleSidebarWidth = useCallback((width) => {
@@ -347,7 +351,7 @@ const HomePage = () => {
                   type="button"
                   className="close-btn"
                   onClick={() => dismissArrival(arrival.id)}
-                  aria-label={`Dismiss ${arrival.name}`}
+                  aria-label={t('country.dismiss', { name: arrival.name })}
                 >
                   ×
                 </button>
@@ -355,48 +359,48 @@ const HomePage = () => {
             ))}
             {countryArrivals.length > 1 && (
               <button type="button" className="btn btn-secondary btn-small country-notices-close" onClick={dismissArrivals}>
-                Close all
+                {t('common.closeAll')}
               </button>
             )}
           </div>
         )}
         {!showingPerson && completedNotice.length > 0 && (
           <div className="page-alert alert alert-success completion-notice" role="status">
-            <span className="page-alert-text">{completionMessage(completedNotice)}</span>
-            <button type="button" className="close-btn" onClick={() => setCompletedNotice([])} aria-label="Dismiss">
+            <span className="page-alert-text">{completionMessage(completedNotice, t)}</span>
+            <button type="button" className="close-btn" onClick={() => setCompletedNotice([])} aria-label={t('common.dismiss')}>
               ×
             </button>
           </div>
         )}
         {!showingPerson && importNotice && (
           <div className="page-alert alert alert-info" role="status">
-            <span className="page-alert-text">{importNotice}</span>
-            <button type="button" className="close-btn" onClick={() => setImportNotice('')} aria-label="Dismiss">
+            <span className="page-alert-text">{translateText(importNotice)}</span>
+            <button type="button" className="close-btn" onClick={() => setImportNotice('')} aria-label={t('common.dismiss')}>
               ×
             </button>
           </div>
         )}
         {notice && (
           <div className="page-alert alert alert-info" role="status">
-            <span className="page-alert-text">{notice}</span>
-            <button type="button" className="close-btn" onClick={dismissNotice} aria-label="Dismiss">
+            <span className="page-alert-text">{translateText(notice)}</span>
+            <button type="button" className="close-btn" onClick={dismissNotice} aria-label={t('common.dismiss')}>
               ×
             </button>
           </div>
         )}
         {showingPerson && viewing.status === 'error' && (
           <div className="page-alert alert alert-error" role="alert">
-            {viewing.error}
+            {translateText(viewing.error)}
           </div>
         )}
         {!showingPerson && status === 'error' && (
           <div className="page-alert alert alert-error" role="alert">
-            Your routes could not be loaded: {error?.message}
+            {t('home.loadFailed', { message: error?.message })}
           </div>
         )}
         {!showingPerson && saveError && (
           <div className="page-alert alert alert-error" role="alert">
-            {saveError.message}
+            {translateText(saveError.message)}
           </div>
         )}
 
@@ -406,15 +410,15 @@ const HomePage = () => {
             <Brand />
           </div>
           {compact && routesOpen && (
-            <button type="button" className="routes-backdrop" aria-label="Close routes" onClick={closeRoutes} />
+            <button type="button" className="routes-backdrop" aria-label={t('nav.closeRoutes')} onClick={closeRoutes} />
           )}
           {compact && !routesOpen && !showRouteForm && !showWorkoutForm && (
             <button type="button" className="routes-toggle" onClick={() => setRoutesOpen(true)}>
-              Routes
+              {t('nav.routes')}
             </button>
           )}
           <a className="privacy-link" href="/privacy">
-            Privacy
+            {t('nav.privacy')}
           </a>
           <div className="map-corner">
             <NotificationBell />

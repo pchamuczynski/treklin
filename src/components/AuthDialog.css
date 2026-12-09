@@ -6,6 +6,8 @@
   display: flex;
   justify-content: center;
   min-height: 44px;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .auth-divider {

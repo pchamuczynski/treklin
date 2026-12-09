@@ -99,13 +99,24 @@ fieldset.auto-import {
 
 @media (max-width: 760px) {
   .route-form-panel {
-    top: 72px;
+    top: 64px;
     left: 8px;
     right: 8px;
     width: auto;
     max-width: none;
-    max-height: calc(100% - 84px);
+    max-height: calc(100% - 72px);
+    max-height: calc(100dvh - 72px);
     padding: 16px;
   }
+
+  .route-form-panel .dialog-header {
+    position: sticky;
+    top: -16px;
+    margin: -16px -16px 0;
+    padding: 16px 16px 12px;
+    background: white;
+    z-index: 1;
+  }
 }
+
 

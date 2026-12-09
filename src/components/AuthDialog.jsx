@@ -4,6 +4,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { googleLocale } from '../i18n/languages';
+import { translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { resendConfirmation } from '../services/auth/authService';
 import { renderGoogleButton } from '../services/auth/googleIdentity';
 import { useAuth } from '../state/contexts';
@@ -12,25 +15,29 @@ import './AuthDialog.css';
 const PASSWORD_MIN_LENGTH = 8;
 
 const GoogleButton = ({ mode, onCredential, onError }) => {
+  const { language } = useI18n();
   const containerRef = useRef(null);
   const handlerRef = useRef(onCredential);
   handlerRef.current = onCredential;
+  const locale = googleLocale(language);
 
   useEffect(() => {
     let cancelled = false;
     renderGoogleButton(containerRef.current, {
+      locale,
       text: mode === 'register' ? 'signup_with' : 'signin_with',
       onCredential: (credential) => handlerRef.current(credential),
     }).catch((error) => !cancelled && onError(error.message));
     return () => {
       cancelled = true;
     };
-  }, [mode, onError]);
+  }, [mode, onError, locale]);
 
   return <div ref={containerRef} className="google-button" />;
 };
 
 const AuthDialog = ({ onClose }) => {
+  const { t } = useI18n();
   const { register, logIn, logInWithGoogle, googleSignInAvailable } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [values, setValues] = useState({ name: '', email: '', password: '' });
@@ -49,7 +56,7 @@ const AuthDialog = ({ onClose }) => {
       await action();
       onClose();
     } catch (err) {
-      setError(err?.message || 'Something went wrong. Please try again.');
+      setError(err?.message || 'errors.wrong');
       setBusy(false);
     }
   };
@@ -76,7 +83,7 @@ const AuthDialog = ({ onClose }) => {
       }
       onClose();
     } catch (err) {
-      setError(err?.message || 'Something went wrong. Please try again.');
+      setError(err?.message || 'errors.wrong');
       setBusy(false);
     }
   };
@@ -107,31 +114,31 @@ const AuthDialog = ({ onClose }) => {
       <div className="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <div className="dialog-header">
           <div>
-            <h3 id="auth-title">{pendingEmail ? 'Confirm your email' : isRegister ? 'Create your account' : 'Sign in'}</h3>
+            <h3 id="auth-title">{pendingEmail ? t('auth.confirmTitle') : isRegister ? t('auth.createTitle') : t('auth.signInTitle')}</h3>
             <p className="dialog-subtitle">
-              {pendingEmail ? `We sent a confirmation link to ${pendingEmail}.` : 'Keep your routes safe and use them on any device.'}
+              {pendingEmail ? t('auth.sentTo', { email: pendingEmail }) : t('auth.subtitle')}
             </p>
           </div>
-          <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="close-btn" onClick={onClose} aria-label={t('common.close')}>
             ×
           </button>
         </div>
 
         {pendingEmail ? (
           <div className="auth-confirm">
-            <p>Open the link in that message to finish creating your account. It works for 24 hours.</p>
-            {resent && <p className="field-hint">Sent again.</p>}
+            <p>{t('auth.openLink')}</p>
+            {resent && <p className="field-hint">{t('auth.sentAgain')}</p>}
             {error && (
               <div className="alert alert-error" role="alert">
-                {error}
+                {translateText(error)}
               </div>
             )}
             <button type="button" className="btn btn-secondary auth-submit" disabled={busy} onClick={sendAgain}>
-              {busy ? 'Please wait...' : 'Send the link again'}
+              {busy ? t('common.pleaseWait') : t('auth.sendAgain')}
             </button>
             <p className="auth-switch">
               <button type="button" className="link-btn" onClick={() => setPendingEmail('')}>
-                Back
+                {t('common.back')}
               </button>
             </p>
           </div>
@@ -141,7 +148,7 @@ const AuthDialog = ({ onClose }) => {
           <>
             <GoogleButton mode={mode} onCredential={(credential) => run(() => logInWithGoogle(credential))} onError={setError} />
             <div className="auth-divider">
-              <span>or</span>
+              <span>{t('common.or')}</span>
             </div>
           </>
         )}
@@ -149,12 +156,12 @@ const AuthDialog = ({ onClose }) => {
         <form onSubmit={handleSubmit} noValidate>
           {isRegister && (
             <div className="form-group">
-              <label htmlFor="auth-name">Name (optional)</label>
+              <label htmlFor="auth-name">{t('auth.nameOptional')}</label>
               <input id="auth-name" type="text" autoComplete="name" maxLength={60} value={values.name} onChange={setField('name')} />
             </div>
           )}
           <div className="form-group">
-            <label htmlFor="auth-email">Email</label>
+            <label htmlFor="auth-email">{t('common.email')}</label>
             <input
               id="auth-email"
               type="email"
@@ -167,7 +174,7 @@ const AuthDialog = ({ onClose }) => {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="auth-password">Password</label>
+            <label htmlFor="auth-password">{t('common.password')}</label>
             <input
               id="auth-password"
               type="password"
@@ -178,29 +185,29 @@ const AuthDialog = ({ onClose }) => {
               onChange={setField('password')}
               required
             />
-            {isRegister && <p className="field-hint">At least {PASSWORD_MIN_LENGTH} characters. A longer passphrase is stronger.</p>}
+            {isRegister && <p className="field-hint">{t('auth.passwordHint', { count: PASSWORD_MIN_LENGTH })}</p>}
           </div>
 
           {error && (
             <div className="alert alert-error" role="alert">
-              {error}
+              {translateText(error)}
             </div>
           )}
           {error.includes('Confirm your email') && (
             <button type="button" className="btn btn-secondary auth-submit" disabled={busy} onClick={sendAgain}>
-              Send the link again
+              {t('auth.sendAgain')}
             </button>
           )}
 
           <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
-            {busy ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
+            {busy ? t('common.pleaseWait') : isRegister ? t('auth.create') : t('auth.signIn')}
           </button>
         </form>
 
         <p className="auth-switch">
-          {isRegister ? 'Already have an account?' : 'New to Map Runner?'}{' '}
+          {isRegister ? t('auth.haveAccount') : t('auth.newHere')}{' '}
           <button type="button" className="link-btn" onClick={switchMode}>
-            {isRegister ? 'Sign in' : 'Create an account'}
+            {isRegister ? t('auth.signIn') : t('auth.createLink')}
           </button>
         </p>
           </>

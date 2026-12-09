@@ -9,16 +9,40 @@ import { config } from '../../config/env';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
 let gisPromise = null;
+let loadedLocale = null;
+let generation = 0;
 
-const loadGis = () => {
-  gisPromise ??= new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) return resolve(window.google.accounts.id);
+const dropGis = () => {
+  document.querySelector('script[data-gis]')?.remove();
+  try {
+    delete window.google;
+  } catch {
+    window.google = undefined;
+  }
+  gisPromise = null;
+  loadedLocale = null;
+  initialized = false;
+};
+
+/** Google's button follows the `hl` on the script, not the page language. */
+const loadGis = (locale) => {
+  if (gisPromise && loadedLocale === locale) return gisPromise;
+  const mine = ++generation;
+  dropGis();
+  loadedLocale = locale;
+  gisPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = GIS_SRC;
+    script.src = `${GIS_SRC}?hl=${encodeURIComponent(locale)}`;
     script.async = true;
-    script.onload = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : reject(new Error('Google sign-in failed to load')));
+    script.dataset.gis = locale;
+    script.onload = () => {
+      if (mine !== generation) return;
+      if (window.google?.accounts?.id) resolve(window.google.accounts.id);
+      else reject(new Error('Google sign-in failed to load'));
+    };
     script.onerror = () => {
-      gisPromise = null; // allow a retry, e.g. after a network hiccup
+      if (mine !== generation) return;
+      dropGis();
       reject(new Error('Google sign-in failed to load'));
     };
     document.head.appendChild(script);
@@ -33,8 +57,9 @@ let initialized = false;
  * Renders the Google button into `element`. `onCredential` receives the ID token.
  * @returns {Promise<void>}
  */
-export const renderGoogleButton = async (element, { onCredential, text = 'continue_with' }) => {
-  const gis = await loadGis();
+export const renderGoogleButton = async (element, { onCredential, text = 'continue_with', locale = 'en' }) => {
+  const gis = await loadGis(locale);
+  if (!element?.isConnected) return;
   currentHandler = onCredential;
   if (!initialized) {
     gis.initialize({
@@ -45,7 +70,9 @@ export const renderGoogleButton = async (element, { onCredential, text = 'contin
     });
     initialized = true;
   }
-  gis.renderButton(element, { type: 'standard', theme: 'outline', size: 'large', text, shape: 'rectangular', width: 320 });
+  element.replaceChildren();
+  const width = Math.max(200, Math.min(400, Math.floor(element.clientWidth) || 280));
+  gis.renderButton(element, { type: 'standard', theme: 'outline', size: 'large', text, shape: 'rectangular', width });
 };
 
 /** Stops Google from auto-selecting the account after the user signs out. */

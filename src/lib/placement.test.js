@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeNextTo } from './placement';
+import { placeMenuFlyout, placeNextTo } from './placement';
 
 const viewport = { width: 1400, height: 900 };
 const size = { width: 240, height: 90 };
@@ -27,6 +27,15 @@ describe('placeNextTo', () => {
     const result = placeNextTo(anchorAt(1380, 100, 16), size, viewport);
     expect(result.left).toBe(1400 - 8 - 240);
     expect(result.arrowX).toBe(240 - 14); // clamped so the arrow stays on the bubble
+  });
+
+  it('keeps a tall language list inside a short window', () => {
+    const anchor = { left: 700, right: 900, top: 180, bottom: 220 };
+    const result = placeMenuFlyout(anchor, { width: 210, height: 520 }, { width: 940, height: 400 });
+    expect(result.top).toBeGreaterThanOrEqual(8);
+    expect(result.top + Math.min(520, result.maxHeight)).toBeLessThanOrEqual(400 - 8);
+    expect(result.left + 210).toBeLessThanOrEqual(anchor.left);
+    expect(result.maxHeight).toBe(400 - 16);
   });
 
   it('prefers below when it fits neither way, keeping its top edge visible', () => {

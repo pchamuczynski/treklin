@@ -4,6 +4,8 @@
  */
 import { useEffect, useState } from 'react';
 import { countOverlappingImports } from '../domain/overlap';
+import { activityName, translate, translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { monthAgoLocalIsoDate, todayLocalIsoDate } from '../lib/format';
 import { disconnectIntegration, fetchNewWorkouts } from '../services/integrations';
@@ -15,6 +17,7 @@ import { activityTypesIn, takenWorkoutKeys, withKeysChecked, workoutKey, workout
 import './GarminDialog.css';
 
 const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, policy, onPolicy, onClose, onImported, onDisconnected }) => {
+  const { t } = useI18n();
   const [pickedRoutes, setPickedRoutes] = useState(null);
   const selected =
     pickedRoutes ?? new Set(routes.filter((route) => route.autoImport.sources?.includes(provider)).map((route) => route.id));
@@ -95,11 +98,11 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
         setFound(workouts);
         setTypeFilter(new Set(activityTypesIn(workouts)));
         setPicked(new Set(workouts.map(workoutKey)));
-        if (workouts.length === 0) setMessage("No workouts of the selected routes' activity types in that period.");
+        if (workouts.length === 0) setMessage('garmin.noneInPeriod');
       } catch (err) {
         if (cancelled) return;
         setFound(null);
-        setError(err?.message || `Could not load workouts from ${title}.`);
+        setError(err?.message || translate('garmin.loadFailed', { name: title }));
       } finally {
         if (!cancelled) setBusy(false);
       }
@@ -122,7 +125,7 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
     setMessage('');
     const chosen = chosenWorkouts();
     if (chosen.length === 0) {
-      setError('Select at least one workout.');
+      setError('past.selectOne');
       return;
     }
     const overlaps = chosenRoutes.reduce(
@@ -171,7 +174,7 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
       await disconnectIntegration(provider);
       onDisconnected();
     } catch (err) {
-      setError(err?.message || `Could not disconnect ${title}.`);
+      setError(err?.message || translate('garmin.disconnectFailed', { name: title }));
       setBusy(false);
     }
   };
@@ -186,15 +189,15 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
       >
         <div className="dialog-header">
           <h3 id="provider-dialog-title">{title}</h3>
-          <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="close-btn" onClick={onClose} aria-label={t('common.close')}>
             ×
           </button>
         </div>
 
         <fieldset className="form-group">
-          <legend className="form-legend">Add imported workouts to</legend>
+          <legend className="form-legend">{t('garmin.addTo')}</legend>
           {routes.length === 0 ? (
-            <p className="field-hint">Create a route first. New routes import workouts of their activity types.</p>
+            <p className="field-hint">{t('garmin.createFirst')}</p>
           ) : (
             <ul className="garmin-routes">
               {routes.map((route) => (
@@ -203,7 +206,7 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
                     <input type="checkbox" checked={selected.has(route.id)} onChange={() => toggle(route.id)} />
                     <span>
                       {route.name}
-                      <span className="garmin-route-types">{route.activities.join(', ')}</span>
+                      <span className="garmin-route-types">{route.activities.map(activityName).join(', ')}</span>
                     </span>
                   </label>
                 </li>
@@ -213,10 +216,10 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
         </fieldset>
 
         <fieldset className="form-group">
-          <legend className="form-legend">Import existing workouts</legend>
+          <legend className="form-legend">{t('garmin.existing')}</legend>
           <ImportPeriodFields from={from} to={to} onFrom={changeFrom} onTo={changeTo} />
-          {chosenRoutes.length === 0 && <p className="field-hint">Select at least one route to receive the workouts.</p>}
-          {busy && <p className="field-hint">Loading workouts…</p>}
+          {chosenRoutes.length === 0 && <p className="field-hint">{t('garmin.selectRoute')}</p>}
+          {busy && <p className="field-hint">{t('past.loadingWorkouts')}</p>}
           {found?.length > 0 && (
             <>
               <ActivityFilter types={activityTypesIn(found)} selected={typeFilter} onToggle={toggleType} />
@@ -230,30 +233,27 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
                     onSetAll={(checked) => setPicked((current) => withKeysChecked(current, visible, checked))}
                   />
                   {pendingOverlaps > 0 && !policy && (
-                    <div className="overlap-prompt" role="group" aria-label="Choose what to do with overlapping workouts">
+                    <div className="overlap-prompt" role="group" aria-label={t('overlap.choose')}>
                       <p className="field-hint">
-                        {pendingOverlaps === 1
-                          ? '1 selected workout overlaps one already on the selected routes.'
-                          : `${pendingOverlaps} selected workouts overlap ones already on the selected routes.`}{' '}
-                        This choice is remembered for every route.
+                        {pendingOverlaps === 1 ? t('overlap.one') : t('overlap.many', { count: pendingOverlaps })} {t('overlap.remember')}
                       </p>
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => choosePolicy('old')}>
-                        Keep old
+                        {t('overlap.keepOld')}
                       </button>
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => choosePolicy('new')}>
-                        Keep new
+                        {t('overlap.keepNew')}
                       </button>
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => choosePolicy('both')}>
-                        Keep both
+                        {t('overlap.keepBoth')}
                       </button>
                     </div>
                   )}
                   <button type="button" className="btn btn-primary btn-small" onClick={importSelected} disabled={busy || visibleSelected.length === 0}>
-                    Import selected
+                    {t('past.importSelected')}
                   </button>
                 </>
               ) : (
-                <p className="field-hint">No workouts of the selected activity types.</p>
+                <p className="field-hint">{t('past.noneOfTypes')}</p>
               )}
             </>
           )}
@@ -261,19 +261,19 @@ const GarminDialog = ({ provider = 'garmin', title = 'Garmin', routes, notice, p
 
         {notice && (
           <p className="field-error" role="alert">
-            {notice}
+            {translateText(notice)}
           </p>
         )}
-        {message && <p className="field-hint garmin-message">{message}</p>}
+        {message && <p className="field-hint garmin-message">{translateText(message)}</p>}
         {error && (
           <p className="field-error" role="alert">
-            {error}
+            {translateText(error)}
           </p>
         )}
 
         <div className="form-actions">
           <button type="button" className="btn btn-danger btn-small" onClick={disconnect} disabled={busy}>
-            Disconnect
+            {t('garmin.disconnect')}
           </button>
         </div>
       </section>

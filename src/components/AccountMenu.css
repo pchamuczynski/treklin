@@ -31,6 +31,18 @@
   min-width: 0;
 }
 
+.account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 .account-name {
   font-weight: 500;
   color: #333;
@@ -52,6 +64,22 @@
   padding: 6px 14px;
 }
 
+.account-language {
+  border: none;
+  background: transparent;
+  color: #1565c0;
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.menu-item.is-current {
+  font-weight: 700;
+  color: #1565c0;
+}
+
 .account-dropdown {
   display: none;
   position: absolute;
@@ -62,8 +90,21 @@
 }
 
 .account-user:hover > .account-dropdown,
-.account-user:focus-within > .account-dropdown {
+.account-user:focus-within > .account-dropdown,
+.account-user.is-open > .account-dropdown {
   display: block;
+}
+
+/* A pointer that can hover unrolls the list only while it is over the name. Touch opens it with a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .account-user.language-menu:focus-within > .account-dropdown,
+  .account-user.language-menu.is-open > .account-dropdown {
+    display: none;
+  }
+
+  .account-user.language-menu:hover > .account-dropdown {
+    display: block;
+  }
 }
 
 .account-dropdown-panel {
@@ -121,8 +162,81 @@ a.menu-item {
 }
 
 .menu-row:hover > .menu-flyout,
-.menu-row:focus-within > .menu-flyout {
+.menu-row:focus-within > .menu-flyout,
+.menu-row.is-open > .menu-flyout {
   display: block;
+}
+
+.language-menu > .account-dropdown > .account-dropdown-panel {
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+}
+
+.language-row > .menu-flyout > .account-dropdown-panel {
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .account-user:hover > .account-dropdown,
+  .account-user:focus-within > .account-dropdown,
+  .account-user.language-menu:hover > .account-dropdown,
+  .account-user.language-menu:focus-within > .account-dropdown,
+  .account-user.language-menu.is-open > .account-dropdown,
+  .menu-row:hover > .menu-flyout,
+  .menu-row:focus-within > .menu-flyout {
+    display: none;
+  }
+
+  .account-user.is-open > .account-dropdown,
+  .account-user.language-menu.is-open > .account-dropdown,
+  .menu-row.is-open > .menu-flyout {
+    display: block;
+  }
+
+  .account-dropdown {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    left: auto;
+    padding-top: 0;
+    max-width: calc(100vw - 24px);
+  }
+
+  .account-dropdown-panel {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 80px);
+    overflow: auto;
+    box-sizing: border-box;
+  }
+
+  .menu-flyout,
+  .language-row > .menu-flyout {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    padding: 0 0 0 8px;
+  }
+
+  .menu-item {
+    min-height: 44px;
+  }
+
+  .language-menu > .account-dropdown > .account-dropdown-panel {
+    max-height: calc(100dvh - 80px);
+  }
+
+  .language-row > .menu-flyout > .account-dropdown-panel {
+    max-height: none;
+    overflow: visible;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
 }
 
 .menu-empty {

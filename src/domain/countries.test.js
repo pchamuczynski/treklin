@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage } from '../i18n/translate';
 import {
   countriesAlong,
   countriesEnteredBetween,
   countryReached,
   describeCountryArrival,
+  localizedCountryName,
 } from './countries';
 
 const line = (lngFrom, lngTo, step = 0.005) => {
@@ -72,7 +74,17 @@ describe('reaching a country', () => {
 });
 
 describe('describeCountryArrival', () => {
+  afterEach(() => setLanguage('en'));
+
   it('names the country and the route', () => {
     expect(describeCountryArrival({ routeName: 'Nordcap', name: 'Germany' })).toBe('You entered Germany on Nordcap.');
+  });
+
+  it('names the country in the language chosen in the menu', () => {
+    setLanguage('pl');
+    expect(localizedCountryName('DE', 'Germany')).toBe('Niemcy');
+    expect(describeCountryArrival({ routeName: 'Nordcap', code: 'DE', name: 'Germany' })).toBe(
+      'Wjechałeś do kraju Niemcy na trasie Nordcap.',
+    );
   });
 });

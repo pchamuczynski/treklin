@@ -3,6 +3,8 @@ import { completionDate, importSourceLabel, isRouteCompleted } from '../domain/a
 import { getCoveredDistance, getProgress } from '../domain/route';
 import { normalizeVisibility, visibilityLabel } from '../domain/visibility';
 import { totalWorkoutDuration } from '../domain/workout';
+import { activityName } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { formatDate, formatDateTime, formatDistance, formatDuration, formatPercent, placeCity } from '../lib/format';
 import ActivityIcon from './ActivityIcon';
 import RouteBadges from './RouteBadges';
@@ -27,6 +29,7 @@ const RouteListItem = memo(function RouteListItem({
   onToggleSource,
   readOnly = false,
 }) {
+  const { t } = useI18n();
   const progress = getProgress(route);
   const workoutCount = route.workouts.length;
   const workoutsId = `workouts-${route.id}`;
@@ -43,7 +46,7 @@ const RouteListItem = memo(function RouteListItem({
   }, [checked.length, allChecked]);
 
   const visibilityMark = readOnly ? null : (
-    <span className="route-visibility">{`visible to: ${visibilityLabel(normalizeVisibility(route.visibility))}`}</span>
+    <span className="route-visibility">{t('visibility.mark', { label: visibilityLabel(normalizeVisibility(route.visibility)) })}</span>
   );
 
   const toggleChecked = (workoutId) => {
@@ -77,8 +80,8 @@ const RouteListItem = memo(function RouteListItem({
             className="fold-route-btn"
             onClick={() => setFolded((value) => !value)}
             aria-expanded={!folded}
-            title={folded ? 'Unfold route' : 'Fold route'}
-            aria-label={folded ? `Unfold ${route.name}` : `Fold ${route.name}`}
+            title={folded ? t('route.unfold') : t('route.fold')}
+            aria-label={folded ? t('route.unfoldName', { name: route.name }) : t('route.foldName', { name: route.name })}
           >
             {folded ? '▶' : '▼'}
           </button>
@@ -107,17 +110,17 @@ const RouteListItem = memo(function RouteListItem({
                     ? route.activities.map((activity) => (
                         <span key={activity} className="route-activity">
                           <ActivityIcon activity={activity} size={12} />
-                          {activity}
+                          {activityName(activity)}
                         </span>
                       ))
-                    : 'No activities'}
+                    : t('route.noActivities')}
                 </span>
                 {completed && finishedOn && (
-                  <span className="route-auto-import route-completed">Completed on {formatDate(finishedOn)}</span>
+                  <span className="route-auto-import route-completed">{t('route.completedOn', { date: formatDate(finishedOn) })}</span>
                 )}
                 {!completed && route.autoImport.enabled && (
-                  <span className="route-auto-import" title={`Importing workouts recorded since ${formatDateTime(route.autoImport.since)}`}>
-                    Importing since {formatDateTime(route.autoImport.since)}
+                  <span className="route-auto-import" title={t('route.importingSince', { date: formatDateTime(route.autoImport.since) })}>
+                    {t('route.importingSinceShort', { date: formatDateTime(route.autoImport.since) })}
                   </span>
                 )}
               </span>
@@ -130,7 +133,7 @@ const RouteListItem = memo(function RouteListItem({
         {!readOnly && !completed && signedIn && connectedSources && (
           <div className="route-sources">
             {connectedSources.length === 0 ? (
-              <span className="route-auto-import">Connect Strava or Garmin to import workouts.</span>
+              <span className="route-auto-import">{t('route.connectToImport')}</span>
             ) : (
               connectedSources.map((id) => (
                 <label key={id} className="route-source">
@@ -150,7 +153,7 @@ const RouteListItem = memo(function RouteListItem({
           <div
             className="progress-bar-mini"
             role="progressbar"
-            aria-label="Route progress"
+            aria-label={t('route.progress')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
@@ -159,8 +162,8 @@ const RouteListItem = memo(function RouteListItem({
           </div>
           <div className="route-stats-row">
             <span className="workout-count-mini">
-              {workoutCount} workout{workoutCount !== 1 ? 's' : ''}
-              <span className="workout-time-mini" title="Total time elapsed on workouts">
+              {t(workoutCount === 1 ? 'route.workoutOne' : 'route.workouts', { count: workoutCount })}
+              <span className="workout-time-mini" title={t('route.totalTime')}>
                 {' '}
                 · {formatDuration(totalWorkoutDuration(route.workouts))}
               </span>
@@ -175,7 +178,7 @@ const RouteListItem = memo(function RouteListItem({
                 onClick={() => onToggleExpanded(route.id)}
                 aria-expanded={isExpanded}
                 aria-controls={workoutsId}
-                title="View workouts"
+                title={t('route.viewWorkouts')}
               >
                 {isExpanded ? '▼' : '▶'}
               </button>
@@ -184,8 +187,8 @@ const RouteListItem = memo(function RouteListItem({
                   type="button"
                   className="add-workout-mini-btn"
                   onClick={() => onAddWorkout(route.id)}
-                  title="Add workout"
-                  aria-label={`Add workout to ${route.name}`}
+                  title={t('route.addWorkout')}
+                  aria-label={t('route.addWorkoutTo', { name: route.name })}
                 >
                   +
                 </button>
@@ -200,7 +203,7 @@ const RouteListItem = memo(function RouteListItem({
                 checked={allChecked}
                 onChange={() => setCheckedIds(allChecked ? new Set() : new Set(route.workouts.map((workout) => workout.id)))}
               />
-              Select all
+              {t('check.selectAll')}
             </label>
           )}
           {isExpanded && (
@@ -214,7 +217,7 @@ const RouteListItem = memo(function RouteListItem({
                           type="checkbox"
                           checked={checkedIds.has(workout.id)}
                           onChange={() => toggleChecked(workout.id)}
-                          aria-label={`Select ${workout.activity} on ${formatDate(workout.date)}`}
+                          aria-label={t('route.selectWorkout', { activity: activityName(workout.activity), date: formatDate(workout.date) })}
                         />
                       </label>
                     )}
@@ -222,7 +225,7 @@ const RouteListItem = memo(function RouteListItem({
                       <span className="workout-date">{formatDate(workout.date)}</span>
                       <span className="workout-text-info">
                         <ActivityIcon activity={workout.activity} size={14} />
-                        <strong>{workout.activity}</strong>
+                        <strong>{activityName(workout.activity)}</strong>
                         <span className="workout-distance">{formatDistance(workout.distance)}</span>
                       </span>
                     </span>
@@ -232,7 +235,7 @@ const RouteListItem = memo(function RouteListItem({
                           type="button"
                           className="icon-btn"
                           onClick={() => onEditWorkout(route.id, workout.id)}
-                          title="Edit workout"
+                          title={t('route.editWorkoutTitle')}
                         >
                           ✏️
                         </button>
@@ -240,7 +243,7 @@ const RouteListItem = memo(function RouteListItem({
                           type="button"
                           className="icon-btn icon-btn-danger"
                           onClick={(e) => onDeleteWorkout(route.id, workout.id, e.currentTarget)}
-                          title="Delete workout"
+                          title={t('route.deleteWorkoutTitle')}
                         >
                           🗑️
                         </button>
@@ -249,7 +252,7 @@ const RouteListItem = memo(function RouteListItem({
                   </li>
                 ))
               ) : (
-                <li className="no-workouts">No workouts recorded yet</li>
+                <li className="no-workouts">{t('route.noWorkouts')}</li>
               )}
             </ul>
           )}
@@ -259,7 +262,7 @@ const RouteListItem = memo(function RouteListItem({
               className="delete-workouts-btn"
               onClick={(event) => onDeleteWorkouts(route.id, checked.map((workout) => workout.id), event.currentTarget)}
             >
-              Delete selected
+              {t('route.deleteSelected')}
             </button>
           )}
         </div>}
@@ -267,10 +270,10 @@ const RouteListItem = memo(function RouteListItem({
 
       {!readOnly && (
         <div className="item-actions">
-          <button type="button" className="icon-btn" onClick={() => onEdit(route.id)} title="Edit route">
+          <button type="button" className="icon-btn" onClick={() => onEdit(route.id)} title={t('route.editRoute')}>
             ✏️
           </button>
-          <button type="button" className="icon-btn icon-btn-danger" onClick={(e) => onDelete(route.id, e.currentTarget)} title="Delete route">
+          <button type="button" className="icon-btn icon-btn-danger" onClick={(e) => onDelete(route.id, e.currentTarget)} title={t('route.deleteRoute')}>
             🗑️
           </button>
         </div>

@@ -8,6 +8,7 @@
  *   searchPlaces(query, { signal }): Promise<Array<{ id, description, mainText, secondaryText }>>
  */
 import { GEOCODING_URL, ROUTING_URL } from '../../config/mapServices';
+import { getGeocoderLanguage } from '../../i18n/translate.js';
 import { fetchJson } from '../../lib/http';
 
 const SUGGESTION_LIMIT = 5;
@@ -29,7 +30,7 @@ const placeSearch = async (query, count, signal) => {
   const params = new URLSearchParams({
     name: query,
     count: String(count),
-    language: 'en',
+    language: getGeocoderLanguage(),
     format: 'json',
   });
   const data = await fetchJson(`${GEOCODING_URL}?${params}`, { signal });

@@ -4,6 +4,8 @@
  */
 import { useEffect, useState } from 'react';
 import { IMPORT_SOURCE_IDS, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
+import { activityName, translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { countOverlappingImports } from '../domain/overlap';
 import { useConnectedSources } from '../hooks/useConnectedSources';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -18,6 +20,7 @@ import { activityTypesIn, takenWorkoutKeys, withKeysChecked, workoutKey, workout
 import './ImportPastDialog.css';
 
 const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connectionVersion = 0 }) => {
+  const { t } = useI18n();
   const { user, accountsAvailable } = useAuth();
   const { connected } = useConnectedSources(connectionVersion);
   const [from, setFrom] = useState(monthAgoLocalIsoDate);
@@ -89,7 +92,7 @@ const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connec
       setBusy(false);
       setError('');
       setPendingOverlaps(0);
-      setMessage(connected.length === 0 ? 'Connect Strava or Garmin from the account menu first.' : 'Choose a service to import from.');
+      setMessage(connected.length === 0 ? 'past.connectFirst' : 'past.chooseService');
       return undefined;
     }
 
@@ -121,11 +124,11 @@ const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connec
         setFound(workouts);
         setTypeFilter(new Set(activityTypesIn(workouts)));
         setPicked(new Set(workouts.map(workoutKey)));
-        if (workouts.length === 0) setMessage("No workouts of this route's activity types in that period.");
+        if (workouts.length === 0) setMessage('past.noneInPeriod');
       } catch (err) {
         if (cancelled) return;
         setFound(null);
-        setError(err?.message || 'Could not load workouts.');
+        setError(err?.message || 'past.loadFailed');
       } finally {
         if (!cancelled) setBusy(false);
       }
@@ -148,7 +151,7 @@ const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connec
     setMessage('');
     const chosen = chosenWorkouts();
     if (chosen.length === 0) {
-      setError('Select at least one workout.');
+      setError('past.selectOne');
       return;
     }
     const overlaps = countOverlappingImports(route.workouts, chosen);
@@ -197,27 +200,27 @@ const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connec
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="dialog-header">
-          <h3 id="import-past-title">Import past workouts</h3>
-          <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
+          <h3 id="import-past-title">{t('past.title')}</h3>
+          <button type="button" className="close-btn" onClick={onClose} aria-label={t('common.close')}>
             ×
           </button>
         </div>
 
         <p className="field-hint import-past-route">
           {route.name}
-          {route.activities.length > 0 && <span className="import-past-types">{route.activities.join(', ')}</span>}
+          {route.activities.length > 0 && <span className="import-past-types">{route.activities.map(activityName).join(', ')}</span>}
         </p>
 
         {!signedIn ? (
           <p className="field-error" role="alert">
-            Sign in to import workouts from Strava or Garmin.
+            {t('past.signIn')}
           </p>
         ) : (
           <>
             <fieldset className="form-group">
-              <legend className="form-legend">Import from</legend>
-              {connected === null && <p className="field-hint">Loading connected services…</p>}
-              {connected?.length === 0 && <p className="field-hint">Connect Strava or Garmin from the account menu first.</p>}
+              <legend className="form-legend">{t('past.from')}</legend>
+              {connected === null && <p className="field-hint">{t('past.loading')}</p>}
+              {connected?.length === 0 && <p className="field-hint">{t('past.connectFirst')}</p>}
               {connected?.map((id) => (
                 <label key={id} className="checkbox-row">
                   <input type="checkbox" checked={selectedServices.includes(id)} onChange={() => toggleService(id)} />
@@ -226,8 +229,8 @@ const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connec
               ))}
             </fieldset>
             <ImportPeriodFields from={from} to={to} onFrom={changeFrom} onTo={changeTo} />
-            {completed && <p className="field-hint">This route is already complete, so no more workouts can be added.</p>}
-            {busy && <p className="field-hint">Loading workouts…</p>}
+            {completed && <p className="field-hint">{t('past.complete')}</p>}
+            {busy && <p className="field-hint">{t('past.loadingWorkouts')}</p>}
             {found?.length > 0 && (
               <>
                 <ActivityFilter types={activityTypesIn(found)} selected={typeFilter} onToggle={toggleType} />
@@ -241,37 +244,35 @@ const ImportPastDialog = ({ route, policy, onPolicy, onClose, onImported, connec
                       onSetAll={(checked) => setPicked((current) => withKeysChecked(current, visible, checked))}
                     />
                     {pendingOverlaps > 0 && !policy && (
-                      <div className="overlap-prompt" role="group" aria-label="Choose what to do with overlapping workouts">
+                      <div className="overlap-prompt" role="group" aria-label={t('overlap.choose')}>
                         <p className="field-hint">
-                          {pendingOverlaps === 1
-                            ? '1 selected workout overlaps one already on this route.'
-                            : `${pendingOverlaps} selected workouts overlap ones already on this route.`}{' '}
-                          This choice is remembered for every route.
+                          {pendingOverlaps === 1 ? t('overlap.one') : t('overlap.many', { count: pendingOverlaps })}{' '}
+                          {t('overlap.remember')}
                         </p>
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => choosePolicy('old')}>
-                          Keep old
+                          {t('overlap.keepOld')}
                         </button>
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => choosePolicy('new')}>
-                          Keep new
+                          {t('overlap.keepNew')}
                         </button>
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => choosePolicy('both')}>
-                          Keep both
+                          {t('overlap.keepBoth')}
                         </button>
                       </div>
                     )}
                     <button type="button" className="btn btn-primary btn-small" onClick={importSelected} disabled={busy || visibleSelected.length === 0}>
-                      Import selected
+                      {t('past.importSelected')}
                     </button>
                   </>
                 ) : (
-                  <p className="field-hint">No workouts of the selected activity types.</p>
+                  <p className="field-hint">{t('past.noneOfTypes')}</p>
                 )}
               </>
             )}
-            {message && <p className="field-hint import-past-message">{message}</p>}
+            {message && <p className="field-hint import-past-message">{translateText(message)}</p>}
             {error && (
               <p className="field-error" role="alert">
-                {error}
+                {translateText(error)}
               </p>
             )}
           </>

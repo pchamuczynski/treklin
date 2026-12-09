@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { ACTIVITIES } from '../domain/activities';
 import { WORKOUT_LIMITS, createWorkout, validateWorkoutInput } from '../domain/workout';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { activityName, translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { todayLocalIsoDate } from '../lib/format';
 
 /**
@@ -16,6 +18,7 @@ import { todayLocalIsoDate } from '../lib/format';
  * }} props
  */
 const WorkoutForm = ({ route, workout, onSubmit, onCancel }) => {
+  const { t } = useI18n();
   const isEdit = Boolean(workout);
   const today = todayLocalIsoDate();
   // Only the route's activities count; keep an existing (legacy) value selectable when editing.
@@ -48,17 +51,17 @@ const WorkoutForm = ({ route, workout, onSubmit, onCancel }) => {
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="workout-form-title">
         <div className="dialog-header">
           <div>
-            <h3 id="workout-form-title">{isEdit ? 'Edit Workout' : 'Add Workout'}</h3>
-            <p className="dialog-subtitle">for &quot;{route.name}&quot;</p>
+            <h3 id="workout-form-title">{isEdit ? t('workout.edit') : t('workout.add')}</h3>
+            <p className="dialog-subtitle">{t('workout.for', { name: route.name })}</p>
           </div>
-          <button type="button" className="close-btn" onClick={onCancel} aria-label="Close">
+          <button type="button" className="close-btn" onClick={onCancel} aria-label={t('common.close')}>
             ×
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
-            <label htmlFor="workout-date">Date</label>
+            <label htmlFor="workout-date">{t('workout.date')}</label>
             <input
               id="workout-date"
               type="date"
@@ -68,11 +71,11 @@ const WorkoutForm = ({ route, workout, onSubmit, onCancel }) => {
               aria-invalid={Boolean(errors.date)}
               required
             />
-            {errors.date && <p className="field-error">{errors.date}</p>}
+            {errors.date && <p className="field-error">{translateText(errors.date)}</p>}
           </div>
 
           <div className="form-group">
-            <label htmlFor="workout-activity">Activity</label>
+            <label htmlFor="workout-activity">{t('workout.activity')}</label>
             <select
               id="workout-activity"
               value={values.activity}
@@ -81,18 +84,18 @@ const WorkoutForm = ({ route, workout, onSubmit, onCancel }) => {
               autoFocus
               required
             >
-              <option value="">Select activity</option>
+              <option value="">{t('workout.select')}</option>
               {options.map((activity) => (
                 <option key={activity} value={activity}>
-                  {activity}
+                  {activityName(activity)}
                 </option>
               ))}
             </select>
-            {errors.activity && <p className="field-error">{errors.activity}</p>}
+            {errors.activity && <p className="field-error">{translateText(errors.activity)}</p>}
           </div>
 
           <div className="form-group">
-            <label htmlFor="workout-distance">Distance (km)</label>
+            <label htmlFor="workout-distance">{t('workout.distance')}</label>
             <input
               id="workout-distance"
               type="number"
@@ -106,15 +109,15 @@ const WorkoutForm = ({ route, workout, onSubmit, onCancel }) => {
               placeholder="0.0"
               required
             />
-            {errors.distance && <p className="field-error">{errors.distance}</p>}
+            {errors.distance && <p className="field-error">{translateText(errors.distance)}</p>}
           </div>
 
           <div className="form-actions">
             <button type="button" className="btn btn-secondary" onClick={onCancel}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="submit" className="btn btn-primary">
-              {isEdit ? 'Save Changes' : 'Add Workout'}
+              {isEdit ? t('workout.save') : t('workout.addButton')}
             </button>
           </div>
         </form>

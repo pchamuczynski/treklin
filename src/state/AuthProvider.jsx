@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { translate } from '../i18n/translate.js';
 import { onUnauthorized } from '../services/api/apiClient';
 import * as authService from '../services/auth/authService';
 import { disableGoogleAutoSelect } from '../services/auth/googleIdentity';
@@ -8,7 +9,7 @@ import { AuthContext } from './contexts';
 const { GUEST_USER } = authService;
 
 const importedMessage = (count) =>
-  count > 0 ? `${count} route${count === 1 ? '' : 's'} from this browser ${count === 1 ? 'was' : 'were'} added to your account.` : null;
+  count > 0 ? translate(count === 1 ? 'auth.importedOne' : 'auth.imported', { count }) : null;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(GUEST_USER);
@@ -24,7 +25,7 @@ export const AuthProvider = ({ children }) => {
       });
       importNotice = importedMessage(count);
     } catch {
-      importNotice = 'Routes from this browser could not be added to your account yet. They are kept here and will be added next time you sign in.';
+      importNotice = translate('auth.importFailed');
     }
     setNotice([serverNotice, importNotice].filter(Boolean).join(' ') || null);
     setUser(signedIn);
@@ -36,7 +37,7 @@ export const AuthProvider = ({ children }) => {
     () =>
       onUnauthorized(() => {
         setUser((current) => {
-          if (!current.isGuest) setNotice('Your session has ended. Please sign in again.');
+          if (!current.isGuest) setNotice(translate('auth.sessionEnded'));
           return GUEST_USER;
         });
       }),
@@ -59,7 +60,7 @@ export const AuthProvider = ({ children }) => {
           await completeSignIn(await authService.confirmEmail(token));
           return;
         } catch (error) {
-          setNotice(error?.message || 'That confirmation link is no longer valid.');
+          setNotice(error?.message || translate('auth.linkInvalid'));
         }
       }
       try {

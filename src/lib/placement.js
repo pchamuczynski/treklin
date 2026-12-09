@@ -1,4 +1,22 @@
 /**
+ * Puts a menu panel beside an anchor and inside the viewport.
+ * It prefers the left side and lines its bottom up with the anchor, then pulls back so neither edge leaves the screen.
+ * A panel taller than the viewport keeps maxHeight and scrolls.
+ */
+export const placeMenuFlyout = (anchor, size, viewport, { gap = 6, margin = 8 } = {}) => {
+  const maxHeight = Math.max(0, viewport.height - margin * 2);
+  const height = Math.min(size.height, maxHeight);
+  const width = size.width;
+  const spaceLeft = anchor.left - gap - margin;
+  const spaceRight = viewport.width - margin - (anchor.right + gap);
+  const rawLeft = spaceLeft >= width || spaceLeft >= spaceRight ? anchor.left - gap - width : anchor.right + gap;
+  const left = Math.min(Math.max(rawLeft, margin), Math.max(margin, viewport.width - margin - width));
+  const rawTop = anchor.bottom - height;
+  const top = Math.min(Math.max(rawTop, margin), Math.max(margin, viewport.height - margin - height));
+  return { top, left, maxHeight };
+};
+
+/**
  * Positions a small floating element (e.g. a confirmation bubble) next to an anchor:
  * below it when there is room, otherwise above, horizontally centred on the anchor and
  * kept inside the viewport. All values are viewport pixels (as from getBoundingClientRect).

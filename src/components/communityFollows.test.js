@@ -12,14 +12,14 @@ describe('mergeFollows', () => {
     );
 
     expect(rows.map((row) => [row.id, row.direction, row.following])).toEqual([
-      ['ann', 'You follow each other', true],
-      ['bob', 'Follows you', false],
+      ['ann', 'follows.each', true],
+      ['bob', 'follows.them', false],
     ]);
   });
 
   it('keeps someone you follow when they do not follow you', () => {
     const rows = mergeFollows([person('cara', { following: true })], [], []);
-    expect(rows).toEqual([expect.objectContaining({ id: 'cara', direction: 'You follow them', following: true, followsYou: false })]);
+    expect(rows).toEqual([expect.objectContaining({ id: 'cara', direction: 'follows.you', following: true, followsYou: false })]);
   });
 });
 
@@ -30,13 +30,13 @@ describe('pendingInvitations', () => {
       [person('bob', { createdAt: '2026-12-09T11:00:00.000Z' })],
     );
     expect(rows.map((row) => [row.id, row.direction, row.friendship, row.canView])).toEqual([
-      ['ann', 'Invitation received', 'received', false],
-      ['bob', 'Invitation sent', 'sent', false],
+      ['ann', 'invite.received', 'received', false],
+      ['bob', 'invite.sent', 'sent', false],
     ]);
   });
 
   it('keeps one row when the same person is listed twice', () => {
     const rows = pendingInvitations([person('ann')], [person('ann')]);
-    expect(rows).toEqual([expect.objectContaining({ id: 'ann', direction: 'Invitation received', friendship: 'received' })]);
+    expect(rows).toEqual([expect.objectContaining({ id: 'ann', direction: 'invite.received', friendship: 'received' })]);
   });
 });

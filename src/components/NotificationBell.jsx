@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { getLocale, translate, translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import {
   COMMUNITY_CHANGED,
   acceptFriend,
@@ -22,9 +24,9 @@ const initials = (name) =>
 
 const eventCopy = (event) => {
   if (event.type === 'friend_accepted') {
-    return { title: 'Friend invitation', body: `${event.actor.name} accepted your friend invitation.` };
+    return { title: translate('notifications.acceptedTitle'), body: translate('notifications.acceptedBody', { name: event.actor.name }) };
   }
-  return { title: 'New follower', body: `${event.actor.name} followed you.` };
+  return { title: translate('notifications.followerTitle'), body: translate('notifications.followerBody', { name: event.actor.name }) };
 };
 
 const seenKey = (userId) => `mapRunner:v2:${userId}:notifications-seen-at`;
@@ -32,7 +34,7 @@ const seenKey = (userId) => `mapRunner:v2:${userId}:notifications-seen-at`;
 const formatWhen = (iso) => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(getLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -42,6 +44,7 @@ const formatWhen = (iso) => {
 };
 
 const NotificationBell = () => {
+  const { t } = useI18n();
   const { user, status, accountsAvailable } = useAuth();
   const [events, setEvents] = useState([]);
   const [invitations, setInvitations] = useState([]);
@@ -71,7 +74,7 @@ const NotificationBell = () => {
         })
         .catch((err) => {
           if (controller.signal.aborted || err?.name === 'AbortError') return;
-          setError(err?.message || 'Could not load notifications.');
+          setError(err?.message || 'notifications.loadFailed');
         });
     };
     load();
@@ -115,7 +118,7 @@ const NotificationBell = () => {
       await action(id);
       notifyCommunityChanged();
     } catch (err) {
-      setError(err?.message || 'Could not update that invitation.');
+      setError(err?.message || 'notifications.inviteFailed');
     } finally {
       setPendingId(null);
     }
@@ -134,7 +137,7 @@ const NotificationBell = () => {
       await dismissEvent(id);
     } catch (err) {
       setEvents(previous);
-      setError(err?.message || 'Could not close that notification.');
+      setError(err?.message || 'notifications.dismissFailed');
     }
   };
 
@@ -146,7 +149,7 @@ const NotificationBell = () => {
       await dismissEvents();
     } catch (err) {
       setEvents(previous);
-      setError(err?.message || 'Could not close the notifications.');
+      setError(err?.message || 'notifications.closeFailed');
     }
   };
 
@@ -155,7 +158,7 @@ const NotificationBell = () => {
       <button
         type="button"
         className={`notification-bell-button${unseenCount > 0 ? ' has-unseen' : ''}`}
-        aria-label={unseenCount > 0 ? `Notifications, ${unseenCount} new` : 'Notifications'}
+        aria-label={unseenCount > 0 ? t('notifications.new', { count: unseenCount }) : t('notifications.label')}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
@@ -169,9 +172,9 @@ const NotificationBell = () => {
         </svg>
       </button>
       {open && (
-        <div className="notification-panel" id={panelId} role="region" aria-label="Notifications">
-          {events.length === 0 && invitations.length === 0 && !error && <p className="notification-empty">No notifications.</p>}
-          {error && <p className="notification-error">{error}</p>}
+        <div className="notification-panel" id={panelId} role="region" aria-label={t('notifications.label')}>
+          {events.length === 0 && invitations.length === 0 && !error && <p className="notification-empty">{t('notifications.empty')}</p>}
+          {error && <p className="notification-error">{translateText(error)}</p>}
           {invitations.length > 0 && (
             <ul className="notification-list">
               {invitations.map((invitation) => (
@@ -184,8 +187,8 @@ const NotificationBell = () => {
                     </span>
                   )}
                   <span className="notification-copy">
-                    <span className="notification-title">Friend invitation</span>
-                    <span className="notification-body">{`${invitation.name} invited you to be friends.`}</span>
+                    <span className="notification-title">{t('notifications.friendTitle')}</span>
+                    <span className="notification-body">{t('notifications.friendBody', { name: invitation.name })}</span>
                     <span className="notification-time">{formatWhen(invitation.createdAt)}</span>
                     <span className="notification-actions">
                       <button
@@ -194,7 +197,7 @@ const NotificationBell = () => {
                         disabled={pendingId === invitation.id}
                         onClick={() => decide(invitation.id, acceptFriend)}
                       >
-                        Accept
+                        {t('community.accept')}
                       </button>
                       <button
                         type="button"
@@ -202,7 +205,7 @@ const NotificationBell = () => {
                         disabled={pendingId === invitation.id}
                         onClick={() => decide(invitation.id, rejectFriend)}
                       >
-                        Reject
+                        {t('community.reject')}
                       </button>
                     </span>
                   </span>
@@ -228,7 +231,7 @@ const NotificationBell = () => {
                       <span className="notification-body">{copy.body}</span>
                       <span className="notification-time">{formatWhen(event.createdAt)}</span>
                     </span>
-                    <button type="button" className="close-btn" onClick={() => closeOne(event.id)} aria-label={`Dismiss ${copy.body}`}>
+                    <button type="button" className="close-btn" onClick={() => closeOne(event.id)} aria-label={t('notifications.dismiss', { body: copy.body })}>
                       ×
                     </button>
                   </li>
@@ -238,7 +241,7 @@ const NotificationBell = () => {
           )}
           {events.length > 1 && (
             <button type="button" className="btn btn-secondary btn-small notification-close-all" onClick={closeAll}>
-              Close all
+              {t('common.closeAll')}
             </button>
           )}
         </div>

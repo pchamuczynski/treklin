@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import {
   COMMUNITY_CHANGED,
   acceptFriend,
@@ -26,7 +28,9 @@ const initials = (name) =>
     .map((part) => part[0].toUpperCase())
     .join('');
 
-const PersonIdentity = ({ person }) => (
+const PersonIdentity = ({ person }) => {
+  const { t } = useI18n();
+  return (
   <>
     {person.avatarUrl ? (
       <img className="community-avatar" src={person.avatarUrl} alt="" width={32} height={32} />
@@ -37,23 +41,25 @@ const PersonIdentity = ({ person }) => (
     )}
     <span className="community-identity-text">
       <span className="community-name">{person.name}</span>
-      {person.direction && <span className="community-direction">{person.direction}</span>}
+      {person.direction && <span className="community-direction">{t(person.direction)}</span>}
     </span>
   </>
-);
+  );
+};
 
 const FriendButtons = ({ person, pending, onInvite, onAccept, onReject, onCancel, onUnfriend }) => {
+  const { t } = useI18n();
   if (person.friendship === 'friends') {
     return (
       <button type="button" className="btn btn-secondary btn-small" disabled={pending} onClick={() => onUnfriend(person)}>
-        Unfriend
+        {t('community.unfriend')}
       </button>
     );
   }
   if (person.friendship === 'sent') {
     return (
       <button type="button" className="btn btn-secondary btn-small" disabled={pending} onClick={() => onCancel(person)}>
-        Cancel
+        {t('community.cancel')}
       </button>
     );
   }
@@ -61,25 +67,27 @@ const FriendButtons = ({ person, pending, onInvite, onAccept, onReject, onCancel
     return (
       <>
         <button type="button" className="btn btn-primary btn-small" disabled={pending} onClick={() => onAccept(person)}>
-          Accept
+          {t('community.accept')}
         </button>
         <button type="button" className="btn btn-secondary btn-small" disabled={pending} onClick={() => onReject(person)}>
-          Reject
+          {t('community.reject')}
         </button>
       </>
     );
   }
   return (
     <button type="button" className="btn btn-secondary btn-small" disabled={pending} onClick={() => onInvite(person)}>
-      Invite
+      {t('community.invite')}
     </button>
   );
 };
 
-const PersonRow = ({ person, pending, error, onToggle, onOpen, friendActions }) => (
+const PersonRow = ({ person, pending, error, onToggle, onOpen, friendActions }) => {
+  const { t } = useI18n();
+  return (
   <li>
     {person.canView && onOpen ? (
-      <button type="button" className="community-open" onClick={() => onOpen(person)} aria-label={`View ${person.name}'s routes`}>
+      <button type="button" className="community-open" onClick={() => onOpen(person)} aria-label={t('community.openRoutes', { name: person.name })}>
         <PersonIdentity person={person} />
       </button>
     ) : (
@@ -95,14 +103,15 @@ const PersonRow = ({ person, pending, error, onToggle, onOpen, friendActions }) 
           disabled={pending}
           onClick={() => onToggle(person)}
         >
-          {person.following ? 'Unfollow' : 'Follow'}
+          {person.following ? t('community.unfollow') : t('community.follow')}
         </button>
       )}
       {friendActions}
     </div>
-    {error && <p className="community-row-error">{error}</p>}
+    {error && <p className="community-row-error">{translateText(error)}</p>}
   </li>
-);
+  );
+};
 
 const PeopleList = ({ people, empty, pendingId, actionError, onToggle, onOpen, friendActionsFor }) =>
   people.length === 0 ? (
@@ -124,6 +133,7 @@ const PeopleList = ({ people, empty, pendingId, actionError, onToggle, onOpen, f
   );
 
 const CommunityPanel = ({ signedIn, onOpenPerson }) => {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState([]);
   const [followers, setFollowers] = useState([]);
@@ -201,7 +211,7 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
       });
       notifyCommunityChanged();
     } catch (err) {
-      setActionError({ id: person.id, message: err?.message || 'Could not update this follow.' });
+      setActionError({ id: person.id, message: err?.message || 'community.followFailed' });
     } finally {
       setPendingId(null);
     }
@@ -224,20 +234,20 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
     <FriendButtons
       person={person}
       pending={pendingId === person.id}
-      onInvite={(item) => changeFriend(item, inviteFriend, 'Could not send this invitation.')}
-      onAccept={(item) => changeFriend(item, acceptFriend, 'Could not accept this invitation.')}
-      onReject={(item) => changeFriend(item, rejectFriend, 'Could not reject this invitation.')}
-      onCancel={(item) => changeFriend(item, removeFriend, 'Could not cancel this invitation.')}
-      onUnfriend={(item) => changeFriend(item, removeFriend, 'Could not end this friendship.')}
+      onInvite={(item) => changeFriend(item, inviteFriend, 'community.inviteFailed')}
+      onAccept={(item) => changeFriend(item, acceptFriend, 'community.acceptFailed')}
+      onReject={(item) => changeFriend(item, rejectFriend, 'community.rejectFailed')}
+      onCancel={(item) => changeFriend(item, removeFriend, 'community.cancelFailed')}
+      onUnfriend={(item) => changeFriend(item, removeFriend, 'community.unfriendFailed')}
     />
   );
 
   if (!signedIn) {
     return (
       <div className="community-panel">
-        <p className="sidebar-empty">Sign in to find people, follow them, and invite friends.</p>
+        <p className="sidebar-empty">{t('community.signInHint')}</p>
         <button type="button" className="btn btn-primary community-sign-in" onClick={() => setSignInOpen(true)}>
-          Sign in
+          {t('menu.signIn')}
         </button>
         {signInOpen && <AuthDialog onClose={() => setSignInOpen(false)} />}
       </div>
@@ -254,10 +264,10 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
   return (
     <div className="community-panel">
       <section className="community-followers">
-        <h3>Pending</h3>
+        <h3>{t('community.pending')}</h3>
         <PeopleList
           people={pending}
-          empty="No pending invitations."
+          empty={t('community.noPending')}
           pendingId={pendingId}
           actionError={actionError}
           onOpen={onOpenPerson}
@@ -265,10 +275,10 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
         />
       </section>
       <section className="community-followers">
-        <h3>Friends</h3>
+        <h3>{t('community.friends')}</h3>
         <PeopleList
           people={friendPeople}
-          empty="No friends yet."
+          empty={t('community.noFriends')}
           pendingId={pendingId}
           actionError={actionError}
           onOpen={onOpenPerson}
@@ -276,10 +286,10 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
         />
       </section>
       <section className="community-followers">
-        <h3>Follows</h3>
+        <h3>{t('community.follows')}</h3>
         <PeopleList
           people={follows}
-          empty={friends.length > 0 ? 'Friends are listed above.' : 'No follows yet.'}
+          empty={friends.length > 0 ? t('community.friendsAbove') : t('community.noFollows')}
           pendingId={pendingId}
           actionError={actionError}
           onToggle={toggleFollow}
@@ -288,19 +298,19 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
         />
       </section>
       <label className="community-search">
-        <span className="visually-hidden">Search people by name</span>
+        <span className="visually-hidden">{t('community.search')}</span>
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by name"
+          placeholder={t('community.search')}
           maxLength={60}
         />
       </label>
-      {waiting && <p className="sidebar-empty">Searching…</p>}
-      {error && <p className="alert alert-error">{error}</p>}
-      {!waiting && !error && !typed && <p className="sidebar-empty">Type a name to find someone.</p>}
-      {!waiting && !error && term && users.length === 0 && <p className="sidebar-empty">No one with that name was found.</p>}
+      {waiting && <p className="sidebar-empty">{t('community.searching')}</p>}
+      {error && <p className="alert alert-error">{translateText(error)}</p>}
+      {!waiting && !error && !typed && <p className="sidebar-empty">{t('community.typeName')}</p>}
+      {!waiting && !error && term && users.length === 0 && <p className="sidebar-empty">{t('community.noneFound')}</p>}
       {users.length > 0 && (
         <ul className="community-results">
           {users.map((person) => (

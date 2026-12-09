@@ -3,6 +3,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIVITIES } from '../domain/activities';
+import { translateText } from '../i18n/translate';
+import { useI18n } from '../i18n/useI18n';
 import { IMPORT_SOURCE_IDS, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
 import { DEFAULT_ROUTE_ACTIVITIES, ROUTE_LIMITS, createRoute, updateRoute, validateRouteInput } from '../domain/route';
 import { VISIBILITY_CHOICES, normalizeVisibility, visibilityLabel } from '../domain/visibility';
@@ -15,6 +17,7 @@ import LocationAutocomplete from './LocationAutocomplete';
 import './RouteForm.css';
 
 const VisibilityChoice = ({ value, onChange }) => {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
@@ -38,19 +41,19 @@ const VisibilityChoice = ({ value, onChange }) => {
 
   return (
     <div className="visibility-choice" ref={rootRef}>
-      <span className="visibility-choice-label">visible to:</span>
+      <span className="visibility-choice-label">{t('visibility.prefix')}</span>
       <button
         type="button"
         className="visibility-choice-current"
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={`visible to: ${visibilityLabel(value)}`}
+        aria-label={t('visibility.mark', { label: visibilityLabel(value) })}
         onClick={() => setOpen((current) => !current)}
       >
         {visibilityLabel(value)}
       </button>
       {open && (
-        <ul className="visibility-choice-list" role="listbox" aria-label="Who can see this route">
+        <ul className="visibility-choice-list" role="listbox" aria-label={t('visibility.who')}>
           {VISIBILITY_CHOICES.filter((choice) => choice !== value).map((choice) => (
             <li key={choice} role="presentation">
               <button
@@ -72,10 +75,10 @@ const VisibilityChoice = ({ value, onChange }) => {
   );
 };
 
-const importHint = (route) => {
-  if (route && isRouteCompleted(route)) return 'This route is completed, so no more workouts will be imported.';
-  if (route) return 'New workouts from the selected services are added automatically. Import past workouts to add older ones.';
-  return 'New workouts from the selected services are added automatically.';
+const importHint = (route, t) => {
+  if (route && isRouteCompleted(route)) return t('route.importHintCompleted');
+  if (route) return t('route.importHintExisting');
+  return t('route.importHintNew');
 };
 
 /**
@@ -90,6 +93,7 @@ const importHint = (route) => {
  * }} props
  */
 const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connectionVersion = 0, defaultVisibility = 'public' }) => {
+  const { t } = useI18n();
   const isEdit = Boolean(route);
   const [name, setName] = useState(route?.name ?? '');
   const [from, setFrom] = useState(route?.from ?? '');
@@ -166,31 +170,31 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
   return (
     <section className="route-form-panel" aria-labelledby="route-form-title">
       <div className="dialog-header">
-        <h3 id="route-form-title">{isEdit ? 'Edit Route' : 'Create New Route'}</h3>
-        <button type="button" className="close-btn" onClick={onCancel} aria-label="Close">
+        <h3 id="route-form-title">{isEdit ? t('route.edit') : t('route.create')}</h3>
+        <button type="button" className="close-btn" onClick={onCancel} aria-label={t('common.close')}>
           ×
         </button>
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-group">
-          <label htmlFor="route-name">Route Name{isEdit ? '' : ' (optional)'}</label>
+          <label htmlFor="route-name">{isEdit ? t('route.name') : t('route.nameOptional')}</label>
           <input
             id="route-name"
             type="text"
             value={name}
             maxLength={ROUTE_LIMITS.MAX_NAME_LENGTH}
             onChange={(e) => setName(e.target.value)}
-            placeholder="My Route"
+            placeholder={t('route.namePlaceholder')}
           />
         </div>
 
         <div className="form-group">
           <LocationAutocomplete
-            label="From"
+            label={t('common.from')}
             value={from}
             onChange={setFrom}
-            placeholder="Warsaw, Poland"
+            placeholder={t('route.fromPlaceholder')}
             maxLength={ROUTE_LIMITS.MAX_LOCATION_LENGTH}
             error={errors.from}
             required
@@ -199,10 +203,10 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
 
         <div className="form-group">
           <LocationAutocomplete
-            label="To"
+            label={t('common.to')}
             value={to}
             onChange={setTo}
-            placeholder="Krakow, Poland"
+            placeholder={t('route.toPlaceholder')}
             maxLength={ROUTE_LIMITS.MAX_LOCATION_LENGTH}
             error={errors.to}
             required
@@ -210,25 +214,25 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
         </div>
 
         <fieldset className="form-group">
-          <legend className="form-legend">Activities</legend>
+          <legend className="form-legend">{t('route.activities')}</legend>
           <ActivityPicker
-            label="Activities counted on this route"
+            label={t('route.activitiesLabel')}
             options={ACTIVITIES}
             selected={activities}
             onToggle={toggleActivity}
             invalid={Boolean(errors.activities)}
           />
-          {errors.activities && <p className="field-error">{errors.activities}</p>}
+          {errors.activities && <p className="field-error">{translateText(errors.activities)}</p>}
         </fieldset>
 
         <VisibilityChoice value={visibility} onChange={setVisibility} />
 
         <fieldset className="form-group auto-import">
-          <legend className="form-legend">Import new workouts from</legend>
-          {!signedIn && <p className="field-hint">Sign in to import workouts from Strava or Garmin.</p>}
-          {signedIn && connected === null && <p className="field-hint">Loading connected services…</p>}
+          <legend className="form-legend">{t('route.importFrom')}</legend>
+          {!signedIn && <p className="field-hint">{t('route.signInToImport')}</p>}
+          {signedIn && connected === null && <p className="field-hint">{t('route.loadingServices')}</p>}
           {signedIn && connected?.length === 0 && (
-            <p className="field-hint">Connect Strava or Garmin from the account menu, then choose them here.</p>
+            <p className="field-hint">{t('route.connectThen')}</p>
           )}
           {signedIn && connected?.length > 0 && (
             <div className="auto-import-options">
@@ -245,30 +249,30 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
               ))}
             </div>
           )}
-          {chosenSourcesVisible && <p className="field-hint">{importHint(route)}</p>}
+          {chosenSourcesVisible && <p className="field-hint">{importHint(route, t)}</p>}
           {isEdit && !completed && (
             <button type="button" className="btn btn-secondary btn-small import-past-form-btn" onClick={() => onImportPast(route.id)}>
-              Import past workouts
+              {t('route.importPast')}
             </button>
           )}
-          {errors.autoImport && <p className="field-error">{errors.autoImport}</p>}
+          {errors.autoImport && <p className="field-error">{translateText(errors.autoImport)}</p>}
         </fieldset>
 
         {calculation.isCalculating && (
           <div className="alert alert-info" role="status">
             <div className="spinner" />
-            {isEdit ? 'Recalculating route...' : 'Calculating route...'}
+            {isEdit ? t('route.recalculating') : t('route.calculating')}
           </div>
         )}
 
         {geometry && (
           <div className="alert alert-success">
             <div className="route-stats">
-              <span>📏 Distance: {formatDistance(geometry.distance)}</span>
+              <span>📏 {t('route.distance', { distance: formatDistance(geometry.distance) })}</span>
             </div>
             {isEdit && endpointsChanged && (
               <p className="alert alert-warning">
-                ⚠️ Route endpoints changed - saving will replace the route. Your workouts are kept.
+                ⚠️ {t('route.endpointsChanged')}
               </p>
             )}
           </div>
@@ -276,16 +280,16 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
 
         {calculation.error && (
           <div className="alert alert-error" role="alert">
-            {calculation.error}
+            {translateText(calculation.error)}
           </div>
         )}
 
         <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={!geometry || calculation.isCalculating}>
-            {isEdit ? 'Save Changes' : 'Create Route'}
+            {isEdit ? t('route.save') : t('route.createButton')}
           </button>
         </div>
       </form>

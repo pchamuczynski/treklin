@@ -1,6 +1,6 @@
 /* Base ------------------------------------------------------------------- */
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK JP', 'Noto Sans CJK SC', system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
   color: #213547;
@@ -79,6 +79,8 @@ button:focus-visible,
 .form-group select,
 .location-autocomplete input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 12px;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -234,12 +236,23 @@ button:focus-visible,
 
   .dialog,
   .dialog.import-past-dialog,
-  .dialog.provider-dialog {
+  .dialog.provider-dialog,
+  .dialog.auth-dialog,
+  .dialog.account-dialog {
     width: 100%;
     max-width: 100%;
     max-height: 92dvh;
     border-radius: 16px 16px 0 0;
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .dialog .dialog-header {
+    position: sticky;
+    top: -16px;
+    margin: -16px -16px 0;
+    padding: 16px 16px 12px;
+    background: white;
+    z-index: 1;
   }
 }
 

@@ -29,7 +29,7 @@ export const mergeFollows = (following, followers, friends) => {
   return [...merged.values()].map((person) => ({
     ...person,
     direction:
-      person.youFollow && person.followsYou ? 'You follow each other' : person.youFollow ? 'You follow them' : 'Follows you',
+      person.youFollow && person.followsYou ? 'follows.each' : person.youFollow ? 'follows.you' : 'follows.them',
   }));
 };
 
@@ -40,11 +40,11 @@ export const mergeFollows = (following, followers, friends) => {
 export const pendingInvitations = (received, sent) => {
   const rows = new Map();
   for (const person of received) {
-    rows.set(person.id, { ...person, friendship: 'received', canView: false, direction: 'Invitation received' });
+    rows.set(person.id, { ...person, friendship: 'received', canView: false, direction: 'invite.received' });
   }
   for (const person of sent) {
     if (rows.has(person.id)) continue;
-    rows.set(person.id, { ...person, friendship: 'sent', canView: false, direction: 'Invitation sent' });
+    rows.set(person.id, { ...person, friendship: 'sent', canView: false, direction: 'invite.sent' });
   }
   return [...rows.values()];
 };
