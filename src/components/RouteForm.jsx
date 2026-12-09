@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIVITIES } from '../domain/activities';
 import { IMPORT_SOURCE_IDS, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
 import { DEFAULT_ROUTE_ACTIVITIES, ROUTE_LIMITS, createRoute, updateRoute, validateRouteInput } from '../domain/route';
-import { normalizeVisibility } from '../domain/visibility';
+import { VISIBILITY_CHOICES, normalizeVisibility, visibilityLabel } from '../domain/visibility';
 import { useConnectedSources } from '../hooks/useConnectedSources';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useRouteCalculation } from '../hooks/useRouteCalculation';
@@ -13,6 +13,67 @@ import { formatDistance } from '../lib/format';
 import ActivityPicker from './ActivityPicker';
 import LocationAutocomplete from './LocationAutocomplete';
 import './RouteForm.css';
+
+const VisibilityChoice = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
+
+  return (
+    <div className="visibility-choice" ref={rootRef}>
+      <span className="visibility-choice-label">visible to:</span>
+      <button
+        type="button"
+        className="visibility-choice-current"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={`visible to: ${visibilityLabel(value)}`}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className="visibility-choice-mark" aria-hidden="true">
+          v
+        </span>
+        {visibilityLabel(value)}
+      </button>
+      {open && (
+        <ul className="visibility-choice-list" role="listbox" aria-label="Who can see this route">
+          {VISIBILITY_CHOICES.filter((choice) => choice !== value).map((choice) => (
+            <li key={choice} role="presentation">
+              <button
+                type="button"
+                className="visibility-choice-option"
+                role="option"
+                onClick={() => {
+                  onChange(choice);
+                  setOpen(false);
+                }}
+              >
+                {visibilityLabel(choice)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const importHint = (route) => {
   if (route && isRouteCompleted(route)) return 'This route is completed, so no more workouts will be imported.';
@@ -163,26 +224,7 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
           {errors.activities && <p className="field-error">{errors.activities}</p>}
         </fieldset>
 
-        <fieldset className="form-group">
-          <legend className="form-legend">Who can see this route</legend>
-          <label className="checkbox-row">
-            <input type="radio" name="route-visibility" value="public" checked={visibility === 'public'} onChange={() => setVisibility('public')} />
-            Public
-          </label>
-          <label className="checkbox-row">
-            <input type="radio" name="route-visibility" value="private" checked={visibility === 'private'} onChange={() => setVisibility('private')} />
-            Private
-          </label>
-          {visibility === 'friends' && (
-            <label className="checkbox-row">
-              <input type="radio" name="route-visibility" value="friends" checked readOnly />
-              Friends only
-            </label>
-          )}
-          <p className="field-hint">
-            People you follow, and people who follow you, can open a public route. A private route stays on your map.
-          </p>
-        </fieldset>
+        <VisibilityChoice value={visibility} onChange={setVisibility} />
 
         <fieldset className="form-group auto-import">
           <legend className="form-legend">Import new workouts from</legend>

@@ -8,7 +8,8 @@
  * @typedef {{
  *   id: string, name: string, email?: string, avatarUrl?: string | null,
  *   hasPassword?: boolean, googleLinked?: boolean, isAdmin?: boolean,
- *   discoverable?: boolean, allowFollow?: boolean, defaultRouteVisibility?: 'public' | 'private',
+ *   discoverable?: boolean, allowFollow?: boolean, allowFriendInvites?: boolean,
+ *   defaultRouteVisibility?: 'public' | 'friends' | 'private',
  *   isGuest: boolean,
  * }} User
  */

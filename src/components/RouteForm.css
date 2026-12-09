@@ -27,6 +27,61 @@ fieldset.auto-import {
   padding: 10px 12px;
 }
 
+.visibility-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+.visibility-choice-label {
+  color: #333;
+}
+
+.visibility-choice-current,
+.visibility-choice-option {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-align: left;
+}
+
+.visibility-choice-current {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.visibility-choice-mark {
+  font-size: 12px;
+}
+
+.visibility-choice-list {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 2px 0 0 78px;
+  padding: 0;
+}
+
+.visibility-choice-option {
+  display: block;
+  padding: 2px 0;
+}
+
+.visibility-choice-current:hover,
+.visibility-choice-option:hover,
+.visibility-choice-current:focus-visible,
+.visibility-choice-option:focus-visible {
+  text-decoration: underline;
+}
+
 .form-group .checkbox-row {
   display: flex;
   align-items: center;

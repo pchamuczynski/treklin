@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { VISIBILITY_CHOICES, normalizeVisibility, visibilityLabel } from '../domain/visibility';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useAuth } from '../state/contexts';
 import './AccountDialog.css';
@@ -21,7 +22,8 @@ const AccountDialog = ({ onClose }) => {
   const [deleteError, setDeleteError] = useState('');
   const [discoverable, setDiscoverable] = useState(user.discoverable !== false);
   const [allowFollow, setAllowFollow] = useState(user.allowFollow !== false);
-  const [defaultVisibility, setDefaultVisibility] = useState(user.defaultRouteVisibility === 'private' ? 'private' : 'public');
+  const [allowFriendInvites, setAllowFriendInvites] = useState(user.allowFriendInvites !== false);
+  const [defaultVisibility, setDefaultVisibility] = useState(normalizeVisibility(user.defaultRouteVisibility));
   const [privacyMessage, setPrivacyMessage] = useState('');
   const [privacyError, setPrivacyError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,7 +35,8 @@ const AccountDialog = ({ onClose }) => {
       setName(user.name);
       setDiscoverable(user.discoverable !== false);
       setAllowFollow(user.allowFollow !== false);
-      setDefaultVisibility(user.defaultRouteVisibility === 'private' ? 'private' : 'public');
+      setAllowFriendInvites(user.allowFriendInvites !== false);
+      setDefaultVisibility(normalizeVisibility(user.defaultRouteVisibility));
     }
   }, [user]);
 
@@ -85,17 +88,20 @@ const AccountDialog = ({ onClose }) => {
   };
 
   const changePrivacy = async (field, next) => {
-    const previous = field === 'discoverable' ? discoverable : allowFollow;
-    if (field === 'discoverable') setDiscoverable(next);
-    else setAllowFollow(next);
+    const fields = {
+      discoverable: [discoverable, setDiscoverable],
+      allowFollow: [allowFollow, setAllowFollow],
+      allowFriendInvites: [allowFriendInvites, setAllowFriendInvites],
+    };
+    const [previous, setField] = fields[field];
+    setField(next);
     setPrivacyMessage('');
     setPrivacyError('');
     try {
       await updateAccount({ [field]: next });
       setPrivacyMessage('Saved.');
     } catch (error) {
-      if (field === 'discoverable') setDiscoverable(previous);
-      else setAllowFollow(previous);
+      setField(previous);
       setPrivacyError(error?.message || 'Could not save this setting.');
     }
   };
@@ -217,17 +223,31 @@ const AccountDialog = ({ onClose }) => {
               <span className="field-hint">Other people can follow you.</span>
             </span>
           </label>
+          <label className="privacy-choice">
+            <input
+              type="checkbox"
+              checked={allowFriendInvites}
+              onChange={(event) => changePrivacy('allowFriendInvites', event.target.checked)}
+            />
+            <span>
+              Accept friend invitations
+              <span className="field-hint">Other people can invite you to be friends.</span>
+            </span>
+          </label>
           <div className="form-group">
-            <label htmlFor="default-visibility">New routes</label>
+            <label htmlFor="default-visibility">New routes are visible to</label>
             <select
               id="default-visibility"
               value={defaultVisibility}
               onChange={(event) => changeDefaultVisibility(event.target.value)}
             >
-              <option value="public">Public</option>
-              <option value="private">Private</option>
+              {VISIBILITY_CHOICES.map((choice) => (
+                <option key={choice} value={choice}>
+                  {visibilityLabel(choice)}
+                </option>
+              ))}
             </select>
-            <p className="field-hint">A new route starts with this visibility. You can change it on the route.</p>
+            <p className="field-hint">You can change this on the route.</p>
           </div>
           {privacyError && <p className="alert alert-error">{privacyError}</p>}
           {privacyMessage && <p className="alert alert-success">{privacyMessage}</p>}

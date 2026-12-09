@@ -1,7 +1,14 @@
 /**
- * Finding people by name and following them.
+ * Finding people by name, following them, and inviting them to be friends.
  */
 import { apiRequest } from '../api/apiClient';
+
+export const COMMUNITY_CHANGED = 'treklin-community-changed';
+
+/** Tells the bell and the Community tab to load friends and events again. */
+export const notifyCommunityChanged = () => {
+  window.dispatchEvent(new Event(COMMUNITY_CHANGED));
+};
 
 /** @returns {Promise<{ users: Array<{ id: string, name: string, avatarUrl: string | null, following: boolean }> }>} */
 export const searchUsers = (query, { signal } = {}) =>
@@ -17,6 +24,16 @@ export const listFollowing = ({ signal } = {}) => apiRequest('/community/followi
 
 export const listPersonRoutes = (id, { signal } = {}) =>
   apiRequest(`/community/users/${encodeURIComponent(id)}/routes`, { signal });
+
+export const listFriendships = ({ signal } = {}) => apiRequest('/community/friends', { signal });
+
+export const inviteFriend = (id) => apiRequest(`/community/users/${encodeURIComponent(id)}/friend`, { method: 'POST' });
+
+export const acceptFriend = (id) => apiRequest(`/community/users/${encodeURIComponent(id)}/friend/accept`, { method: 'POST' });
+
+export const rejectFriend = (id) => apiRequest(`/community/users/${encodeURIComponent(id)}/friend/reject`, { method: 'POST' });
+
+export const removeFriend = (id) => apiRequest(`/community/users/${encodeURIComponent(id)}/friend`, { method: 'DELETE' });
 
 export const listEvents = ({ signal } = {}) => apiRequest('/community/events', { signal });
 

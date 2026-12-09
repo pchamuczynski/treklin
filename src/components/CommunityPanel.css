@@ -93,6 +93,12 @@ button.community-open:focus-visible .community-name {
   font-weight: 600;
 }
 
+.community-identity-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .community-name {
   font-weight: 600;
   font-size: 14px;
@@ -101,9 +107,22 @@ button.community-open:focus-visible .community-name {
   white-space: nowrap;
 }
 
-.community-results .btn {
+.community-direction {
+  color: #607d8b;
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-actions {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .community-row-error {

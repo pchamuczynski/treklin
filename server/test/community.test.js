@@ -21,7 +21,7 @@ describe('community search and follow', () => {
     const found = await bob.get('/api/community/users?q=berg');
     expect(found.status).toBe(200);
     expect(found.body.users).toEqual([
-      { id: expect.any(String), name: 'Anna Berg', avatarUrl: null, following: false, canFollow: true, canView: false },
+      { id: expect.any(String), name: 'Anna Berg', avatarUrl: null, following: false, canFollow: true, canView: false, friendship: 'none' },
     ]);
     expect(JSON.stringify(found.body)).not.toMatch(/example.com|email/i);
 
@@ -86,7 +86,7 @@ describe('community search and follow', () => {
 
     const followers = await ann.get('/api/community/followers');
     expect(followers.body.users).toEqual([
-      { id: bobUser.id, name: 'Bob Berg', avatarUrl: null, following: false, canFollow: false, canView: true },
+      { id: bobUser.id, name: 'Bob Berg', avatarUrl: null, following: false, canFollow: false, canView: true, friendship: 'none' },
     ]);
     expect(JSON.stringify(followers.body)).not.toMatch(/example.com/);
 
@@ -215,5 +215,148 @@ describe('community search and follow', () => {
     await bob.del(`/api/community/users/${anna.id}/follow`);
     expect((await bob.get(`/api/community/users/${anna.id}/routes`)).status).toBe(403);
     expect((await ann.get(`/api/community/users/${bobUser.id}/routes`)).status).toBe(403);
+  });
+});
+
+describe('friend invitations', () => {
+  const publicRoute = {
+    id: 'r1',
+    name: 'Warsaw loop',
+    from: 'Warsaw',
+    to: 'Krakow',
+    activities: ['Running'],
+    coordinates: [
+      [52.23, 21.01],
+      [50.06, 19.94],
+    ],
+    distance: 295000,
+    duration: 10000,
+    provider: 'osrm',
+    visibility: 'public',
+    workouts: [],
+    createdAt: '2025-01-01T00:00:00.000Z',
+  };
+
+  it('invites, accepts, and lets either person end the friendship', async () => {
+    const server = createTestServer();
+    const { client } = server;
+    const ann = client();
+    const bob = client();
+    const anna = (await register(server, ann, 'ann@example.com', 'Anna Berg')).body.user;
+    const bobUser = (await register(server, bob, 'bob@example.com', 'Bob Berg')).body.user;
+
+    expect((await bob.post(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+    expect((await bob.post(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+    expect((await bob.post(`/api/community/users/${bobUser.id}/friend`)).status).toBe(400);
+
+    const received = await ann.get('/api/community/friends');
+    expect(received.body.received).toEqual([
+      { id: bobUser.id, name: 'Bob Berg', avatarUrl: null, createdAt: expect.any(String) },
+    ]);
+    expect(received.body.sent).toEqual([]);
+    expect(received.body.friends).toEqual([]);
+    expect((await bob.get('/api/community/friends')).body.sent.map((person) => person.id)).toEqual([anna.id]);
+    expect((await bob.get('/api/community/users?q=anna')).body.users[0].friendship).toBe('sent');
+    expect((await ann.get('/api/community/users?q=bob')).body.users[0].friendship).toBe('received');
+
+    expect((await bob.post(`/api/community/users/${anna.id}/friend/accept`)).status).toBe(404);
+    expect((await ann.post(`/api/community/users/${bobUser.id}/friend/accept`)).status).toBe(204);
+    expect((await ann.post(`/api/community/users/${bobUser.id}/friend/accept`)).status).toBe(204);
+
+    expect((await ann.get('/api/community/friends')).body.friends).toEqual([
+      { id: bobUser.id, name: 'Bob Berg', avatarUrl: null },
+    ]);
+    expect((await bob.get('/api/community/friends')).body.friends).toEqual([
+      { id: anna.id, name: 'Anna Berg', avatarUrl: null },
+    ]);
+    expect((await ann.get('/api/community/friends')).body.received).toEqual([]);
+    expect((await bob.get('/api/community/users?q=anna')).body.users[0]).toMatchObject({ friendship: 'friends', canView: true });
+
+    const events = await bob.get('/api/community/events');
+    expect(events.body.events).toEqual([
+      {
+        id: expect.any(String),
+        type: 'friend_accepted',
+        createdAt: expect.any(String),
+        actor: { id: anna.id, name: 'Anna Berg', avatarUrl: null },
+      },
+    ]);
+    expect((await ann.get('/api/community/events')).body.events).toEqual([]);
+    expect((await ann.get('/api/community/following')).body.users.map((person) => person.id)).toEqual([bobUser.id]);
+    expect((await bob.get('/api/community/following')).body.users.map((person) => person.id)).toEqual([anna.id]);
+    expect((await bob.post(`/api/community/users/${anna.id}/friend`)).status).toBe(409);
+
+    await ann.put('/api/routes', {
+      version: 0,
+      routes: [
+        publicRoute,
+        { ...publicRoute, id: 'r2', name: 'Private loop', visibility: 'private' },
+        { ...publicRoute, id: 'r3', name: 'Friends loop', visibility: 'friends' },
+      ],
+    });
+    expect((await bob.get(`/api/community/users/${anna.id}/routes`)).status).toBe(200);
+    expect((await bob.get(`/api/community/users/${anna.id}/routes`)).body.routes.map((route) => route.id)).toEqual(['r1', 'r3']);
+
+    expect((await bob.del(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+    expect((await ann.get('/api/community/friends')).body.friends).toEqual([]);
+    expect((await bob.get(`/api/community/users/${anna.id}/routes`)).body.routes.map((route) => route.id)).toEqual(['r1']);
+    expect((await bob.post(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+  });
+
+  it('keeps a follow that already exists when the invitation is accepted', async () => {
+    const server = createTestServer();
+    const { client } = server;
+    const ann = client();
+    const bob = client();
+    const anna = (await register(server, ann, 'ann@example.com', 'Anna Berg')).body.user;
+    const bobUser = (await register(server, bob, 'bob@example.com', 'Bob Berg')).body.user;
+
+    expect((await bob.post(`/api/community/users/${anna.id}/follow`)).status).toBe(204);
+    await bob.post(`/api/community/users/${anna.id}/friend`);
+    expect((await ann.post(`/api/community/users/${bobUser.id}/friend/accept`)).status).toBe(204);
+
+    expect((await ann.get('/api/community/following')).body.users.map((person) => person.id)).toEqual([bobUser.id]);
+    expect((await bob.get('/api/community/following')).body.users.map((person) => person.id)).toEqual([anna.id]);
+    expect((await ann.get('/api/community/events')).body.events.map((event) => event.type)).toEqual(['followed']);
+    expect((await bob.get('/api/community/events')).body.events.map((event) => event.type)).toEqual(['friend_accepted']);
+  });
+
+  it('declines an invitation and cancels one that was sent', async () => {
+    const server = createTestServer();
+    const { client } = server;
+    const ann = client();
+    const bob = client();
+    const anna = (await register(server, ann, 'ann@example.com', 'Anna Berg')).body.user;
+    const bobUser = (await register(server, bob, 'bob@example.com', 'Bob Berg')).body.user;
+
+    await bob.post(`/api/community/users/${anna.id}/friend`);
+    expect((await ann.post(`/api/community/users/${bobUser.id}/friend/reject`)).status).toBe(204);
+    expect((await ann.get('/api/community/friends')).body.received).toEqual([]);
+    expect((await ann.post(`/api/community/users/${bobUser.id}/friend/reject`)).status).toBe(404);
+    expect((await bob.get('/api/community/events')).body.events).toEqual([]);
+
+    expect((await bob.post(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+    expect((await bob.del(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+    expect((await ann.get('/api/community/friends')).body.received).toEqual([]);
+    expect((await bob.post(`/api/community/users/${anna.id}/friend`)).status).toBe(204);
+  });
+
+  it('refuses a new invitation when the switch is off and still accepts one already sent', async () => {
+    const server = createTestServer();
+    const { client } = server;
+    const ann = client();
+    const bob = client();
+    const cara = client();
+    const anna = (await register(server, ann, 'ann@example.com', 'Anna Berg')).body.user;
+    const bobUser = (await register(server, bob, 'bob@example.com', 'Bob Berg')).body.user;
+    await register(server, cara, 'cara@example.com', 'Cara');
+
+    await bob.post(`/api/community/users/${anna.id}/friend`);
+    await ann.patch('/api/account', { discoverable: false, allowFriendInvites: false });
+
+    expect((await cara.post(`/api/community/users/${anna.id}/friend`)).status).toBe(403);
+    expect((await ann.post(`/api/community/users/${bobUser.id}/friend/accept`)).status).toBe(204);
+    expect((await ann.get('/api/community/friends')).body.friends.map((person) => person.id)).toEqual([bobUser.id]);
+    expect((await bob.get('/api/community/events')).body.events[0].type).toBe('friend_accepted');
   });
 });

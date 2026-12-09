@@ -129,6 +129,25 @@ const MIGRATIONS = [
   `
   ALTER TABLE users ADD COLUMN default_route_visibility TEXT NOT NULL DEFAULT 'public';
   `,
+  // 10: friend invitations. One row per pair, pending until the other person accepts.
+  // Declining, cancelling, or ending the friendship removes the row so they can be invited again.
+  `
+  ALTER TABLE users ADD COLUMN allow_friend_invites INTEGER NOT NULL DEFAULT 1;
+
+  CREATE TABLE friendships (
+    user_low     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_high    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status       TEXT NOT NULL CHECK (status IN ('pending', 'accepted')),
+    requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL,
+    PRIMARY KEY (user_low, user_high),
+    CHECK (user_low < user_high),
+    CHECK (requester_id = user_low OR requester_id = user_high)
+  );
+  CREATE INDEX friendships_user_high ON friendships(user_high);
+  CREATE INDEX friendships_requester ON friendships(requester_id);
+  `,
 ];
 
 /** Runs `fn` atomically; rolls back if it throws. */

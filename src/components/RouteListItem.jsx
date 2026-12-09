@@ -43,7 +43,7 @@ const RouteListItem = memo(function RouteListItem({
   }, [checked.length, allChecked]);
 
   const visibilityMark = readOnly ? null : (
-    <span className="route-visibility">{visibilityLabel(normalizeVisibility(route.visibility))}</span>
+    <span className="route-visibility">{`visible to: ${visibilityLabel(normalizeVisibility(route.visibility))}`}</span>
   );
 
   const toggleChecked = (workoutId) => {
@@ -84,14 +84,13 @@ const RouteListItem = memo(function RouteListItem({
           </button>
           <button type="button" className="route-select" onClick={() => onSelect(route.id)} aria-pressed={isSelected}>
             <span className="route-title">
-              {route.name}
-              {!folded && visibilityMark}
+              <span className="route-name">{route.name}</span>
+              {visibilityMark}
             </span>
             {folded ? (
               <span className="route-details">
                 <span className="route-path">
                   {placeCity(route.from)} → {placeCity(route.to)}
-                  {visibilityMark}
                 </span>
                 <span className="route-covered">
                   {formatDistance(getCoveredDistance(route))} / {formatDistance(route.distance)}

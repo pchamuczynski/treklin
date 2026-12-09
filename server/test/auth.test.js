@@ -36,6 +36,7 @@ describe('email + password', () => {
       isAdmin: false,
       discoverable: true,
       allowFollow: true,
+      allowFriendInvites: true,
       defaultRouteVisibility: 'public',
     });
     const cookie = confirmed.headers['set-cookie'][0];

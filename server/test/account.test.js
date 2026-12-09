@@ -94,13 +94,23 @@ describe('account settings', () => {
     const c = server.client();
     const created = await register(server, c);
     expect(created.body.user.defaultRouteVisibility).toBe('public');
+    expect(created.body.user.allowFriendInvites).toBe(true);
+
+    const closed = await c.patch('/api/account', { allowFriendInvites: false });
+    expect(closed.status).toBe(200);
+    expect(closed.body.user.allowFriendInvites).toBe(false);
+    expect(closed.body.user.discoverable).toBe(true);
+    expect((await c.get('/api/auth/me')).body.user.allowFriendInvites).toBe(false);
+    await c.patch('/api/account', { allowFriendInvites: true });
 
     const saved = await c.patch('/api/account', { defaultRouteVisibility: 'private' });
     expect(saved.status).toBe(200);
     expect(saved.body.user.defaultRouteVisibility).toBe('private');
     expect((await c.get('/api/auth/me')).body.user.defaultRouteVisibility).toBe('private');
 
-    expect((await c.patch('/api/account', { defaultRouteVisibility: 'friends' })).status).toBe(400);
-    expect((await c.get('/api/auth/me')).body.user.defaultRouteVisibility).toBe('private');
+    const friends = await c.patch('/api/account', { defaultRouteVisibility: 'friends' });
+    expect(friends.status).toBe(200);
+    expect(friends.body.user.defaultRouteVisibility).toBe('friends');
+    expect((await c.get('/api/auth/me')).body.user.defaultRouteVisibility).toBe('friends');
   });
 });

@@ -21,7 +21,8 @@ const patchBody = z
     currentPassword: z.string().max(PASSWORD_MAX_LENGTH).optional(),
     discoverable: z.boolean().optional(),
     allowFollow: z.boolean().optional(),
-    defaultRouteVisibility: z.enum(['public', 'private']).optional(),
+    allowFriendInvites: z.boolean().optional(),
+    defaultRouteVisibility: z.enum(['public', 'friends', 'private']).optional(),
   })
   .refine(
     (value) =>
@@ -29,6 +30,7 @@ const patchBody = z
       value.password !== undefined ||
       value.discoverable !== undefined ||
       value.allowFollow !== undefined ||
+      value.allowFriendInvites !== undefined ||
       value.defaultRouteVisibility !== undefined,
     { message: 'Nothing to update' },
   );
@@ -71,10 +73,16 @@ export const createAccountRouter = ({ users, sessions, config }) => {
       row = users.setPassword(req.user.id, await hashPassword(body.password));
     }
 
-    if (body.discoverable !== undefined || body.allowFollow !== undefined || body.defaultRouteVisibility !== undefined) {
+    if (
+      body.discoverable !== undefined ||
+      body.allowFollow !== undefined ||
+      body.allowFriendInvites !== undefined ||
+      body.defaultRouteVisibility !== undefined
+    ) {
       row = users.updatePrivacy(req.user.id, {
         discoverable: body.discoverable,
         allowFollow: body.allowFollow,
+        allowFriendInvites: body.allowFriendInvites,
         defaultRouteVisibility: body.defaultRouteVisibility,
       });
     }

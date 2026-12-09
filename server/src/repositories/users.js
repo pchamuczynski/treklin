@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ROUTE_VISIBILITIES, normalizeVisibility } from '../../../src/domain/visibility.js';
 import { transaction } from '../db.js';
 
 /** The shape returned to the client - never includes hashes or provider ids. */
@@ -12,7 +13,8 @@ export const toPublicUser = (row) => ({
   isAdmin: Boolean(row.is_admin),
   discoverable: row.discoverable == null ? true : Boolean(row.discoverable),
   allowFollow: row.allow_follow == null ? true : Boolean(row.allow_follow),
-  defaultRouteVisibility: row.default_route_visibility === 'private' ? 'private' : 'public',
+  allowFriendInvites: row.allow_friend_invites == null ? true : Boolean(row.allow_friend_invites),
+  defaultRouteVisibility: normalizeVisibility(row.default_route_visibility),
 });
 
 /** Account fields an admin may see. Still excludes hashes and provider ids. */
@@ -48,7 +50,7 @@ export const createUserRepository = (db, { adminEmails = [] } = {}) => {
   const setPasswordStmt = db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?');
   const deleteStmt = db.prepare('DELETE FROM users WHERE id = ?');
   const updatePrivacyStmt = db.prepare(
-    'UPDATE users SET discoverable = ?, allow_follow = ?, default_route_visibility = ?, updated_at = ? WHERE id = ?',
+    'UPDATE users SET discoverable = ?, allow_follow = ?, allow_friend_invites = ?, default_route_visibility = ?, updated_at = ? WHERE id = ?',
   );
   const setAdminFlag = db.prepare('UPDATE users SET is_admin = ? WHERE id = ?');
   const listStmt = db.prepare(`
@@ -122,18 +124,17 @@ export const createUserRepository = (db, { adminEmails = [] } = {}) => {
     deleteAccount(id) {
       return deleteStmt.run(id).changes === 1;
     },
-    /** Updates who may find this account, who may follow it, and the visibility of new routes. Omitted fields stay as they are. */
-    updatePrivacy(id, { discoverable, allowFollow, defaultRouteVisibility }) {
+    /** Updates who may find this account, who may follow it, who may invite it, and the visibility of new routes. Omitted fields stay as they are. */
+    updatePrivacy(id, { discoverable, allowFollow, allowFriendInvites, defaultRouteVisibility }) {
       const current = byId.get(id);
       if (!current) return null;
-      const visibility = defaultRouteVisibility === 'private' || defaultRouteVisibility === 'public'
+      const visibility = ROUTE_VISIBILITIES.includes(defaultRouteVisibility)
         ? defaultRouteVisibility
-        : current.default_route_visibility === 'private'
-          ? 'private'
-          : 'public';
+        : normalizeVisibility(current.default_route_visibility);
       updatePrivacyStmt.run(
         discoverable == null ? current.discoverable : discoverable ? 1 : 0,
         allowFollow == null ? current.allow_follow : allowFollow ? 1 : 0,
+        allowFriendInvites == null ? current.allow_friend_invites : allowFriendInvites ? 1 : 0,
         visibility,
         new Date().toISOString(),
         id,

@@ -344,11 +344,12 @@
   color: #333;
   margin-bottom: 2px;
   font-size: 13px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .route-details {
   display: block;
+  padding-right: 62px;
   font-size: 11px;
   color: #666;
 }
@@ -583,6 +584,12 @@
   flex-shrink: 0;
 }
 
+.route-item > .item-actions {
+  position: absolute;
+  top: 30px;
+  right: 4px;
+}
+
 .icon-btn {
   background: none;
   border: none;
@@ -624,14 +631,16 @@
 }
 
 .route-visibility {
-  margin-left: 8px;
-  padding: 1px 6px;
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
   border-radius: 999px;
   background: #eceff1;
   color: #455a64;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   vertical-align: 1px;
+  white-space: nowrap;
 }
 
 .route-auto-import {

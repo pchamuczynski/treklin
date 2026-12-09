@@ -33,7 +33,7 @@ const PrivacyPage = () => {
           Your account: name, email, and a password that we keep only as a hash. We also store whether that email address is confirmed. If you sign in
           with Google, we store the identity Google confirms.
         </li>
-        <li>The people you follow.</li>
+        <li>The people you follow, and the people you are friends with.</li>
         <li>The routes you create, and the workouts you add or import: date, activity, distance, and duration.</li>
         <li>
           If you connect Strava or Garmin, the permission needed to read the workouts you choose to import. We keep that connection only so those
@@ -44,10 +44,11 @@ const PrivacyPage = () => {
       <h2>What we do with it</h2>
       <p>We use this information to show how far you have come on each route.</p>
       <p>Other signed-in users can find you by your name and follow you. You can turn off being found. You can turn off new follows.</p>
+      <p>Another user can invite you to be friends when you allow it. You can turn that off. When you become friends, you follow each other.</p>
       <p>
-        People you follow, and people who follow you, can open your public routes. They see the progress, workouts, and country badges on those
-        routes. A private route stays on your map. New routes use the visibility chosen on the account, which starts as public. They cannot change
-        your routes.
+        People you follow, and people who follow you, can open your public routes. A friend can also open a route you share with friends. They see
+        the progress, workouts, and country badges on those routes. A private route stays on your map. New routes use the visibility chosen on the
+        account, which starts as public. They cannot change your routes.
       </p>
       <p>
         When you create an account with an email address and a password, we send one message to that address with a link to confirm it. The service

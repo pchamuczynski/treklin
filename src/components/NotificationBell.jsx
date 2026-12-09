@@ -1,5 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { dismissEvent, dismissEvents, listEvents } from '../services/community/communityService';
+import {
+  COMMUNITY_CHANGED,
+  acceptFriend,
+  dismissEvent,
+  dismissEvents,
+  listEvents,
+  listFriendships,
+  notifyCommunityChanged,
+  rejectFriend,
+} from '../services/community/communityService';
 import { useAuth } from '../state/contexts';
 import './NotificationBell.css';
 
@@ -35,9 +44,11 @@ const formatWhen = (iso) => {
 const NotificationBell = () => {
   const { user, status, accountsAvailable } = useAuth();
   const [events, setEvents] = useState([]);
+  const [invitations, setInvitations] = useState([]);
   const [open, setOpen] = useState(false);
   const [seenAt, setSeenAt] = useState('');
   const [error, setError] = useState('');
+  const [pendingId, setPendingId] = useState(null);
   const rootRef = useRef(null);
   const panelId = useId();
 
@@ -51,15 +62,24 @@ const NotificationBell = () => {
   useEffect(() => {
     if (!signedIn) return undefined;
     const controller = new AbortController();
-    listEvents({ signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setEvents(data.events);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted || err?.name === 'AbortError') return;
-        setError(err?.message || 'Could not load notifications.');
-      });
-    return () => controller.abort();
+    const load = () => {
+      Promise.all([listEvents({ signal: controller.signal }), listFriendships({ signal: controller.signal })])
+        .then(([eventData, friendData]) => {
+          if (controller.signal.aborted) return;
+          setEvents(eventData.events);
+          setInvitations(friendData.received);
+        })
+        .catch((err) => {
+          if (controller.signal.aborted || err?.name === 'AbortError') return;
+          setError(err?.message || 'Could not load notifications.');
+        });
+    };
+    load();
+    window.addEventListener(COMMUNITY_CHANGED, load);
+    return () => {
+      controller.abort();
+      window.removeEventListener(COMMUNITY_CHANGED, load);
+    };
   }, [signedIn]);
 
   useEffect(() => {
@@ -86,7 +106,20 @@ const NotificationBell = () => {
     setSeenAt(stamp);
   };
 
-  const unseenCount = events.filter((event) => event.createdAt > seenAt).length;
+  const unseenCount = [...events, ...invitations].filter((item) => item.createdAt > seenAt).length;
+
+  const decide = async (id, action) => {
+    setPendingId(id);
+    setError('');
+    try {
+      await action(id);
+      notifyCommunityChanged();
+    } catch (err) {
+      setError(err?.message || 'Could not update that invitation.');
+    } finally {
+      setPendingId(null);
+    }
+  };
 
   const toggle = () => {
     if (!open) markSeen();
@@ -137,8 +170,46 @@ const NotificationBell = () => {
       </button>
       {open && (
         <div className="notification-panel" id={panelId} role="region" aria-label="Notifications">
-          {events.length === 0 && !error && <p className="notification-empty">No notifications.</p>}
+          {events.length === 0 && invitations.length === 0 && !error && <p className="notification-empty">No notifications.</p>}
           {error && <p className="notification-error">{error}</p>}
+          {invitations.length > 0 && (
+            <ul className="notification-list">
+              {invitations.map((invitation) => (
+                <li key={invitation.id} className="notification-item">
+                  {invitation.avatarUrl ? (
+                    <img className="notification-avatar" src={invitation.avatarUrl} alt="" width={36} height={36} />
+                  ) : (
+                    <span className="notification-avatar notification-initials" aria-hidden="true">
+                      {initials(invitation.name) || '?'}
+                    </span>
+                  )}
+                  <span className="notification-copy">
+                    <span className="notification-title">Friend invitation</span>
+                    <span className="notification-body">{`${invitation.name} invited you to be friends.`}</span>
+                    <span className="notification-time">{formatWhen(invitation.createdAt)}</span>
+                    <span className="notification-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-small"
+                        disabled={pendingId === invitation.id}
+                        onClick={() => decide(invitation.id, acceptFriend)}
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small"
+                        disabled={pendingId === invitation.id}
+                        onClick={() => decide(invitation.id, rejectFriend)}
+                      >
+                        Reject
+                      </button>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {events.length > 0 && (
             <ul className="notification-list">
               {events.map((event) => {
