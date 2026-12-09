@@ -3,16 +3,19 @@ import AccountMenu from '../components/AccountMenu';
 import Brand from '../components/Brand';
 import GarminDialog from '../components/GarminDialog';
 import ImportPastDialog from '../components/ImportPastDialog';
+import { CountryFlag } from '../components/RouteBadges';
 import RouteMap from '../components/map/RouteMap';
 import RouteForm from '../components/RouteForm';
 import Sidebar from '../components/Sidebar';
 import WorkoutForm from '../components/WorkoutForm';
 import { assignWorkoutsToRoutes, isRouteCompleted, newlyCompletedRoutes } from '../domain/autoImport';
+import { describeCountryArrivals } from '../domain/countries';
 import { describeImportResult } from '../domain/overlap';
 import { readOverlapPolicy, subscribeOverlapPolicy, writeOverlapPolicy } from '../domain/overlapPolicy';
 import { updateRoute } from '../domain/route';
 import { useConnectedSources } from '../hooks/useConnectedSources';
 import { useAuth, useConfirm, useRoutes } from '../state/contexts';
+import { useCountryArrivals } from '../state/useCountryArrivals';
 import './HomePage.css';
 
 /**
@@ -54,6 +57,7 @@ const HomePage = () => {
   const [providerDialog, setProviderDialog] = useState(null);
   const [importRouteId, setImportRouteId] = useState(null);
   const [completedNotice, setCompletedNotice] = useState([]);
+  const [countryArrivals, dismissCountryArrivals] = useCountryArrivals(routes, status);
   const [importNotice, setImportNotice] = useState('');
   const [overlapPolicy, setOverlapPolicy] = useState(readOverlapPolicy);
   const seenRoutes = useRef(null);
@@ -247,6 +251,19 @@ const HomePage = () => {
 
       <main className="map-area">
 
+        {countryArrivals.length > 0 && (
+          <div className="page-alert alert alert-success country-notice" role="status">
+            <span className="page-alert-text">{describeCountryArrivals(countryArrivals)}</span>
+            <span className="country-notice-flags">
+              {countryArrivals.map((arrival) => (
+                <CountryFlag key={arrival.id} code={arrival.code} name={arrival.name} reached />
+              ))}
+            </span>
+            <button type="button" className="close-btn" onClick={dismissCountryArrivals} aria-label="Dismiss">
+              ×
+            </button>
+          </div>
+        )}
         {completedNotice.length > 0 && (
           <div className="page-alert alert alert-success completion-notice" role="status">
             <span className="page-alert-text">{completionMessage(completedNotice)}</span>

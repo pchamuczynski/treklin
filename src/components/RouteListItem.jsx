@@ -4,6 +4,7 @@ import { getCoveredDistance, getProgress } from '../domain/route';
 import { totalWorkoutDuration } from '../domain/workout';
 import { formatDate, formatDateTime, formatDistance, formatDuration, formatPercent, placeCity } from '../lib/format';
 import ActivityIcon from './ActivityIcon';
+import RouteBadges from './RouteBadges';
 
 const RouteListItem = memo(function RouteListItem({
   route,
@@ -112,6 +113,8 @@ const RouteListItem = memo(function RouteListItem({
             )}
           </button>
         </div>
+
+        <RouteBadges route={route} />
 
         {!completed && signedIn && connectedSources && (
           <div className="route-sources">

@@ -59,10 +59,16 @@
   flex: 1;
 }
 
-.completion-notice {
+.completion-notice,
+.country-notice {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.country-notice-flags {
+  display: flex;
+  gap: 4px;
 }
 
 .routes-toggle,

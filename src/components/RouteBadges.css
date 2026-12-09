@@ -1,0 +1,80 @@
+.route-badges {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.route-badges li {
+  display: flex;
+}
+
+.route-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  background: #f4f4f4;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #777;
+  flex-shrink: 0;
+}
+
+.route-flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.route-flag.ahead {
+  filter: grayscale(1) brightness(1.35);
+  opacity: 0.5;
+}
+
+.route-flag.reached {
+  filter: grayscale(0) brightness(1);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-flag {
+    transition: filter 0.35s ease, opacity 0.35s ease;
+  }
+}
+
+.map-badges {
+  position: absolute;
+  z-index: 1000;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 999px;
+  padding: 6px 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.map-badges .route-badges {
+  margin: 0;
+}
+
+.map-badges .route-flag {
+  width: 28px;
+  height: 20px;
+}
+
+@media (max-width: 760px) {
+  .map-badges {
+    bottom: calc(62px + env(safe-area-inset-bottom));
+  }
+}

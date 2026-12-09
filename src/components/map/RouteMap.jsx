@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import RouteBadges from '../RouteBadges';
 import { useRouteDisplay } from './useRouteDisplay';
 import './RouteMap.css';
 
@@ -18,9 +19,12 @@ const MapFallback = () => (
 const RouteMap = ({ route }) => {
   const display = useRouteDisplay(route);
   return (
-    <Suspense fallback={<MapFallback />}>
-      <LeafletRouteMap {...display} />
-    </Suspense>
+    <div className="route-map-shell">
+      <Suspense fallback={<MapFallback />}>
+        <LeafletRouteMap {...display} />
+      </Suspense>
+      {route && <RouteBadges route={route} placement="map" />}
+    </div>
   );
 };
 
