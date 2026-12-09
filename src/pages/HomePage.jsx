@@ -40,6 +40,9 @@ const readSidebarWidth = () => {
   return SIDEBAR_WIDTH.fallback;
 };
 
+/** The first route in the list: active routes are shown above completed ones. */
+const topRouteId = (routes) => (routes.find((route) => !isRouteCompleted(route)) ?? routes[0])?.id ?? null;
+
 const completionMessage = (finished) => {
   const names = finished.map((route) => route.name);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -48,7 +51,7 @@ const completionMessage = (finished) => {
 
 const HomePage = () => {
   const { routes, status, error, saveError, actions } = useRoutes();
-  const { notice, dismissNotice } = useAuth();
+  const { user, notice, dismissNotice } = useAuth();
   const confirm = useConfirm();
   const [selectedRouteId, setSelectedRouteId] = useState(null);
   /** @type {[Dialog, Function]} */
@@ -61,6 +64,19 @@ const HomePage = () => {
   const [importNotice, setImportNotice] = useState('');
   const [overlapPolicy, setOverlapPolicy] = useState(readOverlapPolicy);
   const seenRoutes = useRef(null);
+  const selectedForAccount = useRef(null);
+  const accountId = user?.id ?? null;
+
+  // On arrival and after sign-in, show the first route. A later edit keeps the route the user picked.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const accountChanged = selectedForAccount.current !== accountId;
+    selectedForAccount.current = accountId;
+    setSelectedRouteId((current) => {
+      if (!accountChanged && current && routes.some((route) => route.id === current)) return current;
+      return topRouteId(routes);
+    });
+  }, [accountId, routes, status]);
   const [connectionVersion, setConnectionVersion] = useState(0);
   const { signedIn, connected } = useConnectedSources(connectionVersion);
   const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
