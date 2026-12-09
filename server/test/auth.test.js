@@ -1,18 +1,32 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createTestServer, googleCredential } from './helpers.js';
+import { createTestServer, googleCredential, signUp } from './helpers.js';
 
 const register = (c, body = {}) =>
   c.post('/api/auth/register', { email: 'Runner@Example.com', password: 'correct horse battery', name: 'Runner', ...body });
 
 describe('email + password', () => {
-  it('registers, keeps the session, and logs out', async () => {
-    const { client } = createTestServer();
-    const c = client();
+  it('sends a confirmation link and signs in only after it is opened', async () => {
+    const server = createTestServer();
+    const c = server.client();
 
     const created = await register(c);
     expect(created.status).toBe(201);
-    expect(created.body.user).toEqual({
+    expect(created.body).toEqual({ confirmationRequired: true, email: 'runner@example.com' });
+    expect(created.headers['set-cookie']).toBeUndefined();
+    expect((await c.get('/api/auth/me')).status).toBe(401);
+
+    const before = await c.post('/api/auth/login', { email: 'runner@example.com', password: 'correct horse battery' });
+    expect(before.status).toBe(403);
+    expect(before.body.error).toMatch(/Confirm your email/);
+
+    const message = server.mail.latest('runner@example.com');
+    expect(message.url).toContain('email-confirm=');
+    expect(message.to).toBe('runner@example.com');
+
+    const confirmed = await c.post('/api/auth/confirm-email', { token: message.token });
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body.user).toEqual({
       id: expect.any(String),
       email: 'runner@example.com',
       name: 'Runner',
@@ -20,16 +34,41 @@ describe('email + password', () => {
       hasPassword: true,
       googleLinked: false,
       isAdmin: false,
+      discoverable: true,
+      allowFollow: true,
     });
-    const cookie = created.headers['set-cookie'][0];
+    const cookie = confirmed.headers['set-cookie'][0];
     expect(cookie).toMatch(/^mr_session=/);
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Lax/);
-
     expect((await c.get('/api/auth/me')).body.user.email).toBe('runner@example.com');
 
+    expect((await c.post('/api/auth/confirm-email', { token: message.token })).status).toBe(400);
     expect((await c.post('/api/auth/logout')).status).toBe(204);
     expect((await c.get('/api/auth/me')).status).toBe(401);
+    expect((await server.client().post('/api/auth/login', { email: 'runner@example.com', password: 'correct horse battery' })).status).toBe(200);
+  });
+
+  it('replaces the password when the same address registers again before confirming', async () => {
+    const server = createTestServer();
+    await register(server.client(), { password: 'first password' });
+    const again = await register(server.client(), { password: 'second password' });
+    expect(again.status).toBe(201);
+    const firstToken = server.mail.messages[0].token;
+    expect((await server.client().post('/api/auth/confirm-email', { token: firstToken })).status).toBe(400);
+
+    const confirmed = server.client();
+    expect((await confirmed.post('/api/auth/confirm-email', { token: server.mail.latest('runner@example.com').token })).status).toBe(200);
+    expect((await server.client().post('/api/auth/login', { email: 'runner@example.com', password: 'first password' })).status).toBe(401);
+    expect((await server.client().post('/api/auth/login', { email: 'runner@example.com', password: 'second password' })).status).toBe(200);
+  });
+
+  it('rejects an expired confirmation link', async () => {
+    const server = createTestServer();
+    await register(server.client());
+    server.db.prepare('UPDATE email_confirmations SET expires_at = ?').run('2000-01-01T00:00:00.000Z');
+    const token = server.mail.latest('runner@example.com').token;
+    expect((await server.client().post('/api/auth/confirm-email', { token })).status).toBe(400);
   });
 
   it('never returns password hashes', async () => {
@@ -39,14 +78,14 @@ describe('email + password', () => {
   });
 
   it('logs in with the right password only, with a generic error', async () => {
-    const { client } = createTestServer();
-    await register(client());
+    const server = createTestServer();
+    await signUp(server, server.client());
 
-    const ok = await client().post('/api/auth/login', { email: 'runner@example.com', password: 'correct horse battery' });
+    const ok = await server.client().post('/api/auth/login', { email: 'runner@example.com', password: 'correct horse battery' });
     expect(ok.status).toBe(200);
 
-    const wrongPassword = await client().post('/api/auth/login', { email: 'runner@example.com', password: 'nope-nope' });
-    const unknownUser = await client().post('/api/auth/login', { email: 'ghost@example.com', password: 'nope-nope' });
+    const wrongPassword = await server.client().post('/api/auth/login', { email: 'runner@example.com', password: 'nope-nope' });
+    const unknownUser = await server.client().post('/api/auth/login', { email: 'ghost@example.com', password: 'nope-nope' });
     expect(wrongPassword.status).toBe(401);
     expect(unknownUser.status).toBe(401);
     expect(wrongPassword.body.error).toBe(unknownUser.body.error); // no account enumeration via login
@@ -60,16 +99,17 @@ describe('email + password', () => {
   });
 
   it('rejects duplicate emails case-insensitively', async () => {
-    const { client } = createTestServer();
-    await register(client());
-    const again = await register(client(), { email: 'RUNNER@example.com' });
+    const server = createTestServer();
+    await signUp(server, server.client());
+    const again = await register(server.client(), { email: 'RUNNER@example.com' });
     expect(again.status).toBe(409);
   });
 
   it('issues a new session token on every login', async () => {
-    const { client, app } = createTestServer();
-    const c = client();
-    const first = (await register(c)).headers['set-cookie'][0].split(';')[0];
+    const server = createTestServer();
+    const { app } = server;
+    const c = server.client();
+    const first = (await signUp(server, c)).headers['set-cookie'][0].split(';')[0];
     const second = (await c.post('/api/auth/login', { email: 'runner@example.com', password: 'correct horse battery' })).headers[
       'set-cookie'
     ][0].split(';')[0];
@@ -159,9 +199,10 @@ describe('request protection', () => {
   });
 
   it('expires sessions', async () => {
-    const { client, sessions } = createTestServer();
-    const c = client();
-    await register(c);
+    const server = createTestServer();
+    const { sessions } = server;
+    const c = server.client();
+    await signUp(server, c);
     const later = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000);
     expect(sessions.purgeExpired(later)).toBe(1);
     expect((await c.get('/api/auth/me')).status).toBe(401);

@@ -36,6 +36,12 @@ const schema = z.object({
   STRAVA_CLIENT_SECRET: z.string().trim().default(''),
   // Comma-separated account emails that may open /admin. Empty disables the panel.
   ADMIN_EMAILS: z.string().default(''),
+  // SMTP for the address-confirmation message. Empty in development prints the link in the server log.
+  SMTP_HOST: z.string().trim().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  SMTP_FROM: z.string().trim().default(''),
 });
 
 export const loadConfig = (env = process.env) => {
@@ -74,6 +80,19 @@ export const loadConfig = (env = process.env) => {
     // Auth attempts per IP per 15 minutes (relaxed only for automated tests).
     authRateLimit: values.NODE_ENV === 'test' ? 1000 : 20,
     adminEmails,
+    smtp: smtpConfig(values),
+  });
+};
+
+/** SMTP settings, or null when confirmation links are only printed for local development. */
+const smtpConfig = (values) => {
+  if (!values.SMTP_HOST) return null;
+  return Object.freeze({
+    host: values.SMTP_HOST,
+    port: values.SMTP_PORT,
+    user: values.SMTP_USER,
+    password: values.SMTP_PASSWORD,
+    from: values.SMTP_FROM || 'Treklin <noreply@treklin.com>',
   });
 };
 

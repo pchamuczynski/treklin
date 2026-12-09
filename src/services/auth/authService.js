@@ -7,7 +7,8 @@
  *
  * @typedef {{
  *   id: string, name: string, email?: string, avatarUrl?: string | null,
- *   hasPassword?: boolean, googleLinked?: boolean, isAdmin?: boolean, isGuest: boolean,
+ *   hasPassword?: boolean, googleLinked?: boolean, isAdmin?: boolean,
+ *   discoverable?: boolean, allowFollow?: boolean, isGuest: boolean,
  * }} User
  */
 import { config } from '../../config/env';
@@ -33,11 +34,24 @@ export const getCurrentUser = async ({ signal } = {}) => {
   }
 };
 
-/** @returns {Promise<{ user: User, notice: string | null }>} */
+/**
+ * Password accounts are not signed in until the confirmation link is opened.
+ * @returns {Promise<{ user?: User, notice: string | null, confirmationRequired?: boolean, email?: string }>}
+ */
 export const register = async ({ email, password, name }) => {
-  const { user } = await apiRequest('/auth/register', { method: 'POST', body: { email, password, name }, authenticated: false });
-  return { user: toUser(user), notice: null };
+  const body = await apiRequest('/auth/register', { method: 'POST', body: { email, password, name }, authenticated: false });
+  if (body.confirmationRequired) return { confirmationRequired: true, email: body.email, notice: null };
+  return { user: toUser(body.user), notice: null };
 };
+
+/** @returns {Promise<{ user: User, notice: string }>} */
+export const confirmEmail = async (token) => {
+  const { user } = await apiRequest('/auth/confirm-email', { method: 'POST', body: { token }, authenticated: false });
+  return { user: toUser(user), notice: 'Your email address is confirmed.' };
+};
+
+export const resendConfirmation = (email) =>
+  apiRequest('/auth/confirm-email/resend', { method: 'POST', body: { email }, authenticated: false });
 
 /** @returns {Promise<{ user: User, notice: string | null }>} */
 export const logIn = async ({ email, password }) => {
@@ -57,4 +71,14 @@ export const logInWithGoogle = async (credential) => {
 export const logOut = async () => {
   await apiRequest('/auth/logout', { method: 'POST', authenticated: false });
   return GUEST_USER;
+};
+
+/** @returns {Promise<User>} */
+export const updateAccount = async (body) => {
+  const { user } = await apiRequest('/account', { method: 'PATCH', body });
+  return toUser(user);
+};
+
+export const deleteAccount = async (body) => {
+  await apiRequest('/account', { method: 'DELETE', body });
 };

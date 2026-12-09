@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { countriesAlong, countriesEnteredBetween } from '../domain/countries';
 import { getProgress } from '../domain/route';
 
@@ -13,6 +13,7 @@ export const useCountryArrivals = (routes, status) => {
   useEffect(() => {
     if (status !== 'ready') {
       seen.current = null;
+      setArrivals((current) => (current.length === 0 ? current : []));
       return;
     }
 
@@ -44,8 +45,19 @@ export const useCountryArrivals = (routes, status) => {
         });
       }
     }
-    if (next.length > 0) setArrivals(next);
+    if (next.length > 0) {
+      setArrivals((current) => {
+        const known = new Set(current.map((arrival) => arrival.id));
+        const added = next.filter((arrival) => !known.has(arrival.id));
+        return added.length > 0 ? [...current, ...added] : current;
+      });
+    }
   }, [routes, status]);
 
-  return [arrivals, () => setArrivals([])];
+  const dismissArrival = useCallback((id) => {
+    setArrivals((current) => current.filter((arrival) => arrival.id !== id));
+  }, []);
+  const dismissArrivals = useCallback(() => setArrivals([]), []);
+
+  return { arrivals, dismissArrival, dismissArrivals };
 };

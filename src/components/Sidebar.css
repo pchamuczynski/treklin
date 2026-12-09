@@ -89,6 +89,38 @@
   }
 }
 
+.sidebar-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.sidebar-tab {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+}
+
+.sidebar-tab[aria-selected='true'] {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.sidebar-tab:hover {
+  background: #f3f7fb;
+}
+
+.sidebar-tab[aria-selected='true']:hover {
+  background: #e3f2fd;
+}
+
 .sidebar-content {
   padding: 10px 10px 36px;
   flex: 1;

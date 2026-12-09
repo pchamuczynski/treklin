@@ -10,6 +10,8 @@ export const toPublicUser = (row) => ({
   hasPassword: Boolean(row.password_hash),
   googleLinked: Boolean(row.google_sub),
   isAdmin: Boolean(row.is_admin),
+  discoverable: row.discoverable == null ? true : Boolean(row.discoverable),
+  allowFollow: row.allow_follow == null ? true : Boolean(row.allow_follow),
 });
 
 /** Account fields an admin may see. Still excludes hashes and provider ids. */
@@ -41,6 +43,10 @@ export const createUserRepository = (db, { adminEmails = [] } = {}) => {
   const updateAccountStmt = db.prepare(`
     UPDATE users SET email = ?, email_verified = ?, name = ?, is_admin = ?, updated_at = ? WHERE id = ?
   `);
+  const renameStmt = db.prepare('UPDATE users SET name = ?, updated_at = ? WHERE id = ?');
+  const setPasswordStmt = db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?');
+  const deleteStmt = db.prepare('DELETE FROM users WHERE id = ?');
+  const updatePrivacyStmt = db.prepare('UPDATE users SET discoverable = ?, allow_follow = ?, updated_at = ? WHERE id = ?');
   const setAdminFlag = db.prepare('UPDATE users SET is_admin = ? WHERE id = ?');
   const listStmt = db.prepare(`
     SELECT * FROM users
@@ -101,6 +107,36 @@ export const createUserRepository = (db, { adminEmails = [] } = {}) => {
      * Admin status follows the email list, so renaming onto or off that list updates the flag.
      * @returns {object | null} the updated row, or null when the id does not exist
      */
+    rename(id, name) {
+      renameStmt.run(name, new Date().toISOString(), id);
+      return byId.get(id);
+    },
+    setPassword(id, passwordHash) {
+      setPasswordStmt.run(passwordHash, new Date().toISOString(), id);
+      return byId.get(id);
+    },
+    /** Removes the account. Sessions, routes, and connected apps are removed with it. */
+    deleteAccount(id) {
+      return deleteStmt.run(id).changes === 1;
+    },
+    /** Updates who may find this account and who may follow it. Omitted fields stay as they are. */
+    updatePrivacy(id, { discoverable, allowFollow }) {
+      const current = byId.get(id);
+      if (!current) return null;
+      updatePrivacyStmt.run(
+        discoverable == null ? current.discoverable : discoverable ? 1 : 0,
+        allowFollow == null ? current.allow_follow : allowFollow ? 1 : 0,
+        new Date().toISOString(),
+        id,
+      );
+      return byId.get(id);
+    },
+    markEmailVerified(id) {
+      const current = byId.get(id);
+      if (!current) return null;
+      updateAccountStmt.run(current.email, 1, current.name, isListed(current.email) ? 1 : 0, new Date().toISOString(), id);
+      return byId.get(id);
+    },
     updateAccount(id, { email, name, emailVerified }) {
       return transaction(db, () => {
         const current = byId.get(id);

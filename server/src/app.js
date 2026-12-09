@@ -7,16 +7,21 @@ import { resolve } from 'node:path';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
+import { createEmailConfirmations } from './auth/confirmations.js';
 import { createGoogleVerifier } from './auth/google.js';
+import { createMailer } from './mail/mailer.js';
 import { createGarminClient } from './integrations/garmin.js';
 import { createPersonalGarminClient } from './integrations/garminPersonal.js';
 import { createStravaClient } from './integrations/strava.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { loadSession, requireAdmin, requireUser } from './middleware/session.js';
+import { createCommunityRepository } from './repositories/community.js';
 import { createRouteSetRepository } from './repositories/routeSets.js';
 import { createUserRepository } from './repositories/users.js';
+import { createAccountRouter } from './routes/account.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createCommunityRouter } from './routes/community.js';
 import { createGarminPushHandler, createIntegrationRouter } from './routes/integrations.js';
 import { createRouteSetRouter } from './routes/routeSets.js';
 import { csrfProtection } from './security/csrf.js';
@@ -33,11 +38,14 @@ export const createApp = ({
   verifyGoogleCredential = createGoogleVerifier(config.googleClientId),
   garmin = garminFromConfig(config.garmin),
   strava = createStravaClient(config.strava),
+  mailer = createMailer(config),
 }) => {
   const users = createUserRepository(db, { adminEmails: config.adminEmails });
   users.syncAdmins();
   const sessions = createSessionStore(db, { ttlMs: config.sessionTtlMs });
+  const confirmations = createEmailConfirmations(db);
   const routeSets = createRouteSetRepository(db);
+  const community = createCommunityRepository(db);
 
   const app = express();
   if (config.trustProxy) {
@@ -68,7 +76,13 @@ export const createApp = ({
   });
   api.use(csrfProtection(config.appOrigins));
   api.use(loadSession({ sessions, cookieName: config.cookie.name }));
-  api.use('/auth', express.json({ limit: '10kb' }), createAuthRouter({ users, sessions, db, config, verifyGoogleCredential }));
+  api.use(
+    '/auth',
+    express.json({ limit: '10kb' }),
+    createAuthRouter({ users, sessions, confirmations, mailer, db, config, verifyGoogleCredential }),
+  );
+  api.use('/account', requireUser, express.json({ limit: '10kb' }), createAccountRouter({ users, sessions, config }));
+  api.use('/community', requireUser, express.json({ limit: '10kb' }), createCommunityRouter({ community }));
   api.use('/admin', requireAdmin, express.json({ limit: '10mb' }), createAdminRouter({ users, routeSets, sessions, db }));
   api.use('/routes', requireUser, express.json({ limit: '10mb' }), createRouteSetRouter({ routeSets }));
   api.use('/integrations', createIntegrationRouter({ config, db, garmin, strava }));

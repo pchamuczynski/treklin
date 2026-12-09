@@ -20,7 +20,7 @@ const PrivacyPage = () => {
         <Brand />
       </a>
       <h1>Privacy policy</h1>
-      <p>This policy describes how Treklin (treklin.com) handles your data. It was last updated on 9 November 2026.</p>
+      <p>This policy describes how Treklin (treklin.com) handles your data. It was last updated on 9 December 2026.</p>
       <p>
         We use your data to track your progress along the routes you create, and so the person who runs Treklin can look up an account and correct it.
         We do not use it for advertising. We do not provide your data to any third party.
@@ -29,7 +29,11 @@ const PrivacyPage = () => {
       <h2>What we store</h2>
       <p>When you use Treklin we store:</p>
       <ul>
-        <li>Your account: name, email, and a password that we keep only as a hash. If you sign in with Google, we store the identity Google confirms.</li>
+        <li>
+          Your account: name, email, and a password that we keep only as a hash. We also store whether that email address is confirmed. If you sign in
+          with Google, we store the identity Google confirms.
+        </li>
+        <li>The people you follow.</li>
         <li>The routes you create, and the workouts you add or import: date, activity, distance, and duration.</li>
         <li>
           If you connect Strava or Garmin, the permission needed to read the workouts you choose to import. We keep that connection only so those
@@ -39,6 +43,11 @@ const PrivacyPage = () => {
 
       <h2>What we do with it</h2>
       <p>We use this information to show how far you have come on each route.</p>
+      <p>Other signed-in users can find you by your name and follow you. You can turn off being found. You can turn off new follows.</p>
+      <p>
+        When you create an account with an email address and a password, we send one message to that address with a link to confirm it. The service
+        that delivers the message receives the address and the link. Signing in with Google does not send that message.
+      </p>
       <p>
         The person who operates Treklin can open an admin view of an account and its routes, including the same map and progress marker you see. From
         there they can change the name, the email, or whether the email is verified, replace the stored routes, or sign the account out on every

@@ -1,0 +1,122 @@
+.notification-bell {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.notification-bell-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: white;
+  color: #666;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.notification-bell-button.has-unseen {
+  color: #d32f2f;
+}
+
+.notification-bell-button:hover,
+.notification-bell-button[aria-expanded='true'] {
+  background: #f7f7f7;
+}
+
+.notification-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(480px, calc(100dvh - 80px));
+  overflow: auto;
+  background: white;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  z-index: 2;
+}
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 8px 12px 12px;
+  background: #f4f4f4;
+  border-bottom: 1px solid #eee;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.notification-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #1976d2;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notification-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.notification-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #222;
+}
+
+.notification-body {
+  font-size: 13px;
+  color: #333;
+  line-height: 1.35;
+}
+
+.notification-time {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #888;
+}
+
+.notification-empty,
+.notification-error {
+  margin: 0;
+  padding: 16px;
+  font-size: 13px;
+  color: #666;
+}
+
+.notification-error {
+  color: #dc3545;
+}
+
+.notification-close-all {
+  display: block;
+  margin: 8px 12px 12px auto;
+}

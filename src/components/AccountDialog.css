@@ -1,0 +1,37 @@
+.dialog.account-dialog {
+  width: min(720px, calc(100vw - 48px));
+  max-height: min(860px, calc(100dvh - 48px));
+  padding: 28px 32px 36px;
+}
+
+.account-dialog h2 {
+  margin: 28px 0 12px;
+  font-size: 1.05rem;
+}
+
+.account-dialog p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.privacy-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.privacy-choice input {
+  margin-top: 3px;
+}
+
+.privacy-choice .field-hint {
+  display: block;
+}
+
+.account-delete {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid #eee;
+}

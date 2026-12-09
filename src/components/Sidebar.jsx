@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { isRouteCompleted } from '../domain/autoImport';
 import Brand from './Brand';
+import CommunityPanel from './CommunityPanel';
 import RouteListItem from './RouteListItem';
 import './Sidebar.css';
 
@@ -43,6 +44,7 @@ const Sidebar = ({
   const [dropTargetId, setDropTargetId] = useState(null);
   const draggedIdRef = useRef(null);
   const [expandedId, setExpandedId] = useState(null);
+  const [tab, setTab] = useState('routes');
   const [activeOpen, setActiveOpen] = useState(true);
   const [completedOpen, setCompletedOpen] = useState(false);
   const widthRef = useRef(width);
@@ -149,38 +151,52 @@ const Sidebar = ({
   );
 
   return (
-    <aside className="sidebar" aria-label="Routes">
+    <aside className="sidebar" aria-label={tab === 'routes' ? 'Routes' : 'Community'}>
       <div className="sidebar-header">
         <Brand heading />
-        {status === 'loading' && <span className="spinner" aria-label="Loading routes" />}
-        <button type="button" className="sidebar-close" onClick={onClose} aria-label="Close routes">
+        {status === 'loading' && tab === 'routes' && <span className="spinner" aria-label="Loading routes" />}
+        <button type="button" className="sidebar-close" onClick={onClose} aria-label="Close">
           ×
         </button>
       </div>
-      <div className="sidebar-content">
-        <button type="button" className="add-route-btn" onClick={onAddRoute} disabled={status !== 'ready'}>
-          Add Route
+      <div className="sidebar-tabs" role="tablist" aria-label="Sidebar">
+        <button type="button" role="tab" aria-selected={tab === 'routes'} className="sidebar-tab" onClick={() => setTab('routes')}>
+          Routes
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'community'} className="sidebar-tab" onClick={() => setTab('community')}>
+          Community
+        </button>
+      </div>
+      <div className="sidebar-content">
+        {tab === 'community' ? (
+          <CommunityPanel signedIn={signedIn} />
+        ) : (
+          <>
+            <button type="button" className="add-route-btn" onClick={onAddRoute} disabled={status !== 'ready'}>
+              Add Route
+            </button>
 
-        {status === 'ready' && routes.length === 0 && (
-          <p className="sidebar-empty">No routes yet. Add one to start your journey.</p>
-        )}
+            {status === 'ready' && routes.length === 0 && (
+              <p className="sidebar-empty">No routes yet. Add one to start your journey.</p>
+            )}
 
-        {active.length > 0 && (
-          <RouteSection title="Active routes" count={active.length} open={activeOpen} onToggle={() => setActiveOpen((open) => !open)}>
-            {renderRoutes(active)}
-          </RouteSection>
-        )}
+            {active.length > 0 && (
+              <RouteSection title="Active routes" count={active.length} open={activeOpen} onToggle={() => setActiveOpen((open) => !open)}>
+                {renderRoutes(active)}
+              </RouteSection>
+            )}
 
-        {completed.length > 0 && (
-          <RouteSection
-            title="Completed routes"
-            count={completed.length}
-            open={completedOpen}
-            onToggle={() => setCompletedOpen((open) => !open)}
-          >
-            {renderRoutes(completed)}
-          </RouteSection>
+            {completed.length > 0 && (
+              <RouteSection
+                title="Completed routes"
+                count={completed.length}
+                open={completedOpen}
+                onToggle={() => setCompletedOpen((open) => !open)}
+              >
+                {renderRoutes(completed)}
+              </RouteSection>
+            )}
+          </>
         )}
       </div>
       <div

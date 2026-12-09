@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createTestServer } from './helpers.js';
+import { createTestServer, signUp } from './helpers.js';
 
-const register = (c) => c.post('/api/auth/register', { email: 'runner@example.com', password: 'correct horse battery', name: 'Runner' });
+const register = (server, c) => signUp(server, c, { email: 'runner@example.com', name: 'Runner' });
 
 const garmin = {
   configured: true,
@@ -29,9 +29,10 @@ const garmin = {
 
 describe('Garmin integration', () => {
   it('connects, stores pushed activities, and disconnects', async () => {
-    const { app, client } = createTestServer({ garmin });
-    const c = client();
-    await register(c);
+    const server = createTestServer({ garmin });
+    const { app } = server;
+    const c = server.client();
+    await register(server, c);
 
     expect((await c.get('/api/integrations')).body).toEqual({ connected: [] });
 
@@ -92,9 +93,9 @@ describe('Garmin integration', () => {
         throw new Error('personal key has nothing to deregister');
       },
     };
-    const { client } = createTestServer({ garmin: personal });
-    const c = client();
-    await register(c);
+    const server = createTestServer({ garmin: personal });
+    const c = server.client();
+    await register(server, c);
 
     const activities = await c.get('/api/integrations/garmin/activities?from=2025-01-01&to=2025-02-20');
     expect(activities.status).toBe(200);
@@ -106,9 +107,9 @@ describe('Garmin integration', () => {
   });
 
   it('explains when Garmin credentials are missing', async () => {
-    const { client } = createTestServer();
-    const c = client();
-    await register(c);
+    const server = createTestServer();
+    const c = server.client();
+    await register(server, c);
     const connect = await c.get('/api/integrations/garmin/connect');
     expect(connect.status).toBe(302);
     expect(connect.headers.location).toContain('garmin=error');

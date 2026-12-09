@@ -36,10 +36,14 @@ const loginBody = z.object({
   password: z.string({ error: 'Enter your password' }).min(1).max(PASSWORD_MAX_LENGTH),
 });
 const googleBody = z.object({ credential: z.string().min(1).max(4096) });
+const confirmBody = z.object({ token: z.string().min(20).max(200) });
+const resendBody = z.object({ email: emailField });
 
 const INVALID_CREDENTIALS = 'Invalid email or password';
+const CONFIRM_FIRST = 'Confirm your email address before signing in.';
+const CONFIRM_INVALID = 'That confirmation link is no longer valid.';
 
-export const createAuthRouter = ({ users, sessions, db, config, verifyGoogleCredential }) => {
+export const createAuthRouter = ({ users, sessions, confirmations, mailer, db, config, verifyGoogleCredential }) => {
   const router = express.Router();
 
   // Throttle credential guessing and account creation per client IP.
@@ -63,18 +67,52 @@ export const createAuthRouter = ({ users, sessions, db, config, verifyGoogleCred
     });
   };
 
+  const sendConfirmation = async (user) => {
+    const token = confirmations.issue(user.id);
+    const url = `${config.appOrigins[0]}/?email-confirm=${encodeURIComponent(token)}`;
+    try {
+      await mailer.sendConfirmation({ to: user.email, url, token });
+    } catch (error) {
+      console.error(`Confirmation email failed: ${error.message}`);
+      throw new HttpError(503, 'The confirmation email could not be sent. Try again in a moment.');
+    }
+  };
+
   router.post('/register', limiter, async (req, res) => {
     const body = registerBody.parse(req.body);
-    if (users.findByEmail(body.email)) {
+    const existing = users.findByEmail(body.email);
+    if (existing?.email_verified || existing?.google_sub) {
       throw new HttpError(409, 'An account with this email already exists. Log in instead.');
     }
-    const user = users.create({
-      email: body.email,
-      name: cleanName(body.name) || body.email.split('@')[0],
-      passwordHash: await hashPassword(body.password),
-    });
+    // A second attempt before the link is opened replaces the password, so the message matches what was just typed.
+    const pending = existing
+      ? users.setPassword(
+          (cleanName(body.name) ? users.rename(existing.id, cleanName(body.name)) : existing).id,
+          await hashPassword(body.password),
+        )
+      : users.create({
+          email: body.email,
+          name: cleanName(body.name) || body.email.split('@')[0],
+          passwordHash: await hashPassword(body.password),
+        });
+    await sendConfirmation(pending);
+    res.status(201).json({ confirmationRequired: true, email: pending.email });
+  });
+
+  router.post('/confirm-email', limiter, (req, res) => {
+    const { token } = confirmBody.parse(req.body);
+    const userId = confirmations.consume(token);
+    const user = userId ? users.markEmailVerified(userId) : null;
+    if (!user) throw new HttpError(400, CONFIRM_INVALID);
     startSession(req, res, user.id);
-    res.status(201).json({ user: toPublicUser(user) });
+    res.json({ user: toPublicUser(user) });
+  });
+
+  router.post('/confirm-email/resend', limiter, async (req, res) => {
+    const { email } = resendBody.parse(req.body);
+    const user = users.findByEmail(email);
+    if (user && !user.email_verified && user.password_hash && !user.google_sub) await sendConfirmation(user);
+    res.status(204).end();
   });
 
   router.post('/login', limiter, async (req, res) => {
@@ -82,6 +120,7 @@ export const createAuthRouter = ({ users, sessions, db, config, verifyGoogleCred
     const user = users.findByEmail(body.email);
     const valid = await verifyPassword(user?.password_hash, body.password);
     if (!user || !valid) throw new HttpError(401, INVALID_CREDENTIALS);
+    if (!user.email_verified) throw new HttpError(403, CONFIRM_FIRST);
     startSession(req, res, user.id);
     res.json({ user: toPublicUser(user) });
   });

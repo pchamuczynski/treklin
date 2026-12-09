@@ -3,7 +3,7 @@ import {
   countriesAlong,
   countriesEnteredBetween,
   countryReached,
-  describeCountryArrivals,
+  describeCountryArrival,
 } from './countries';
 
 const line = (lngFrom, lngTo, step = 0.005) => {
@@ -71,14 +71,8 @@ describe('reaching a country', () => {
   });
 });
 
-describe('describeCountryArrivals', () => {
-  it('names the route and every country entered together', () => {
-    expect(
-      describeCountryArrivals([
-        { routeName: 'Nordcap', name: 'Germany' },
-        { routeName: 'Nordcap', name: 'Denmark' },
-        { routeName: 'To Paris', name: 'France' },
-      ]),
-    ).toBe('You entered Germany and Denmark on Nordcap. You entered France on To Paris.');
+describe('describeCountryArrival', () => {
+  it('names the country and the route', () => {
+    expect(describeCountryArrival({ routeName: 'Nordcap', name: 'Germany' })).toBe('You entered Germany on Nordcap.');
   });
 });

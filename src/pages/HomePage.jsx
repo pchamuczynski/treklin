@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AccountMenu from '../components/AccountMenu';
+import NotificationBell from '../components/NotificationBell';
 import Brand from '../components/Brand';
 import GarminDialog from '../components/GarminDialog';
 import ImportPastDialog from '../components/ImportPastDialog';
@@ -9,7 +10,7 @@ import RouteForm from '../components/RouteForm';
 import Sidebar from '../components/Sidebar';
 import WorkoutForm from '../components/WorkoutForm';
 import { assignWorkoutsToRoutes, isRouteCompleted, newlyCompletedRoutes } from '../domain/autoImport';
-import { describeCountryArrivals } from '../domain/countries';
+import { describeCountryArrival } from '../domain/countries';
 import { describeImportResult } from '../domain/overlap';
 import { readOverlapPolicy, subscribeOverlapPolicy, writeOverlapPolicy } from '../domain/overlapPolicy';
 import { updateRoute } from '../domain/route';
@@ -60,7 +61,7 @@ const HomePage = () => {
   const [providerDialog, setProviderDialog] = useState(null);
   const [importRouteId, setImportRouteId] = useState(null);
   const [completedNotice, setCompletedNotice] = useState([]);
-  const [countryArrivals, dismissCountryArrivals] = useCountryArrivals(routes, status);
+  const { arrivals: countryArrivals, dismissArrival, dismissArrivals } = useCountryArrivals(routes, status);
   const [importNotice, setImportNotice] = useState('');
   const [overlapPolicy, setOverlapPolicy] = useState(readOverlapPolicy);
   const seenRoutes = useRef(null);
@@ -268,16 +269,26 @@ const HomePage = () => {
       <main className="map-area">
 
         {countryArrivals.length > 0 && (
-          <div className="page-alert alert alert-success country-notice" role="status">
-            <span className="page-alert-text">{describeCountryArrivals(countryArrivals)}</span>
-            <span className="country-notice-flags">
-              {countryArrivals.map((arrival) => (
-                <CountryFlag key={arrival.id} code={arrival.code} name={arrival.name} reached />
-              ))}
-            </span>
-            <button type="button" className="close-btn" onClick={dismissCountryArrivals} aria-label="Dismiss">
-              ×
-            </button>
+          <div className="country-notices">
+            {countryArrivals.map((arrival) => (
+              <div key={arrival.id} className="page-alert alert alert-success country-notice" role="status">
+                <span className="page-alert-text">{describeCountryArrival(arrival)}</span>
+                <CountryFlag code={arrival.code} name={arrival.name} reached />
+                <button
+                  type="button"
+                  className="close-btn"
+                  onClick={() => dismissArrival(arrival.id)}
+                  aria-label={`Dismiss ${arrival.name}`}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            {countryArrivals.length > 1 && (
+              <button type="button" className="btn btn-secondary btn-small country-notices-close" onClick={dismissArrivals}>
+                Close all
+              </button>
+            )}
           </div>
         )}
         {completedNotice.length > 0 && (
@@ -331,14 +342,17 @@ const HomePage = () => {
           <a className="privacy-link" href="/privacy">
             Privacy
           </a>
-          <div className="map-account">
-            <AccountMenu
-              connectionVersion={connectionVersion}
-              onManageIntegration={(id) =>
-                (id === 'garmin' || id === 'strava') &&
-                setProviderDialog({ id, title: id === 'strava' ? 'Strava' : 'Garmin', notice: '' })
-              }
-            />
+          <div className="map-corner">
+            <NotificationBell />
+            <div className="map-account">
+              <AccountMenu
+                connectionVersion={connectionVersion}
+                onManageIntegration={(id) =>
+                  (id === 'garmin' || id === 'strava') &&
+                  setProviderDialog({ id, title: id === 'strava' ? 'Strava' : 'Garmin', notice: '' })
+                }
+              />
+            </div>
           </div>
           {showRouteForm && (
             <RouteForm

@@ -93,14 +93,5 @@ export const countriesEnteredBetween = (countries, before, after) => {
   return countries.filter((country) => !countryReached(country, before) && countryReached(country, after));
 };
 
-/** One sentence per route, naming the countries just entered. */
-export const describeCountryArrivals = (arrivals) => {
-  const groups = new Map();
-  for (const arrival of arrivals) {
-    const names = groups.get(arrival.routeName) ?? [];
-    names.push(arrival.name);
-    groups.set(arrival.routeName, names);
-  }
-  const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
-  return [...groups].map(([routeName, names]) => `You entered ${list.format(names)} on ${routeName}.`).join(' ');
-};
+/** One sentence for a single country the marker just entered. */
+export const describeCountryArrival = (arrival) => `You entered ${arrival.name} on ${arrival.routeName}.`;

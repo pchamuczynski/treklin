@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTestServer } from './helpers.js';
+import { createTestServer, signUp } from './helpers.js';
 
 const route = (id, extra = {}) => ({
   id,
@@ -21,7 +21,7 @@ const route = (id, extra = {}) => ({
 
 const signedIn = async (server, email = 'runner@example.com') => {
   const c = server.client();
-  await c.post('/api/auth/register', { email, password: 'correct horse battery' });
+  await signUp(server, c, { email });
   return c;
 };
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { activityWindow, createStravaClient, publicActivity } from '../src/integrations/strava.js';
-import { createTestServer } from './helpers.js';
+import { createTestServer, signUp } from './helpers.js';
 
-const register = (c) => c.post('/api/auth/register', { email: 'runner@example.com', password: 'correct horse battery', name: 'Runner' });
+const register = (server, c) => signUp(server, c, { email: 'runner@example.com', name: 'Runner' });
 
 const activity = {
   id: 123,
@@ -72,9 +72,9 @@ describe('Strava client', () => {
 
 describe('Strava connection', () => {
   it('connects, returns activities, and disconnects', async () => {
-    const { client } = createTestServer({ strava });
-    const c = client();
-    await register(c);
+    const server = createTestServer({ strava });
+    const c = server.client();
+    await register(server, c);
 
     const connect = await c.get('/api/integrations/strava/connect');
     expect(connect.status).toBe(302);
@@ -99,9 +99,9 @@ describe('Strava connection', () => {
   });
 
   it('refuses a connection that cannot read activities', async () => {
-    const { client } = createTestServer({ strava });
-    const c = client();
-    await register(c);
+    const server = createTestServer({ strava });
+    const c = server.client();
+    await register(server, c);
     const connect = await c.get('/api/integrations/strava/connect');
     const state = new URL(connect.headers.location).searchParams.get('state');
     const callback = await c.get(`/api/integrations/strava/callback?code=ok&state=${state}&scope=read`);
@@ -110,9 +110,9 @@ describe('Strava connection', () => {
   });
 
   it('tells the athlete to add server credentials when Strava is not configured', async () => {
-    const { client } = createTestServer();
-    const c = client();
-    await register(c);
+    const server = createTestServer();
+    const c = server.client();
+    await register(server, c);
     const connect = await c.get('/api/integrations/strava/connect');
     expect(connect.status).toBe(302);
     expect(connect.headers.location).toContain('strava=error');

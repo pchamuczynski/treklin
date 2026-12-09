@@ -28,11 +28,17 @@
   text-decoration: underline;
 }
 
-.map-account {
+.map-corner {
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-account {
   background: white;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
@@ -66,9 +72,14 @@
   gap: 10px;
 }
 
-.country-notice-flags {
+.country-notices {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+}
+
+.country-notices-close {
+  align-self: flex-end;
+  margin: 8px 20px 0;
 }
 
 .routes-toggle,
@@ -85,8 +96,16 @@
     margin: 8px 8px 0;
   }
 
-  .map-account {
+  .country-notices-close {
+    margin-right: 8px;
+    margin-left: 8px;
+  }
+
+  .map-corner {
     max-width: calc(100% - 24px);
+  }
+
+  .map-account {
     padding: 2px;
   }
 

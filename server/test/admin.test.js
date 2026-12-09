@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { createTestServer, googleCredential, ORIGIN } from './helpers.js';
+import { createTestServer, googleCredential, ORIGIN, signUp } from './helpers.js';
 
 const route = (id, extra = {}) => ({
   id,
@@ -22,8 +22,8 @@ const route = (id, extra = {}) => ({
   ...extra,
 });
 
-const register = (c, body = {}) =>
-  c.post('/api/auth/register', { email: 'runner@example.com', password: 'correct horse battery', name: 'Runner', ...body });
+const register = (server, c, body = {}) =>
+  signUp(server, c, { email: 'runner@example.com', name: 'Runner', ...body });
 
 const adminServer = () => createTestServer({ env: { ADMIN_EMAILS: 'admin@example.com' } });
 
@@ -32,24 +32,24 @@ describe('/api/admin', () => {
     const server = adminServer();
     expect((await server.client().get('/api/admin/users')).status).toBe(401);
 
-    const member = await register(server.client(), { email: 'runner@example.com' });
+    const member = await register(server, server.client(), { email: 'runner@example.com' });
     expect(member.body.user.isAdmin).toBe(false);
     expect((await server.client().get('/api/admin/users')).status).toBe(401);
 
     const signedIn = server.client();
-    await register(signedIn, { email: 'member@example.com', name: 'Member' });
+    await register(server, signedIn, { email: 'member@example.com', name: 'Member' });
     expect((await signedIn.get('/api/admin/users')).status).toBe(403);
   });
 
   it('lists and updates accounts without exposing secrets', async () => {
     const server = adminServer();
     const admin = server.client();
-    const created = await register(admin, { email: 'admin@example.com', name: 'Admin' });
+    const created = await register(server, admin, { email: 'admin@example.com', name: 'Admin' });
     expect(created.body.user.isAdmin).toBe(true);
     const adminId = created.body.user.id;
 
     const member = server.client();
-    const memberCreated = await register(member, { email: 'runner@example.com', name: '100%' });
+    const memberCreated = await register(server, member, { email: 'runner@example.com', name: '100%' });
     const memberId = memberCreated.body.user.id;
     await member.put('/api/routes', { version: 0, routes: [route('r1'), route('bad', { coordinates: [[999, 999]] })] });
     const now = new Date().toISOString();
@@ -70,7 +70,7 @@ describe('/api/admin', () => {
     expect(detail.body.user).toMatchObject({
       email: 'runner@example.com',
       name: '100%',
-      emailVerified: false,
+      emailVerified: true,
       hasPassword: true,
       isAdmin: false,
     });
@@ -110,7 +110,7 @@ describe('/api/admin', () => {
   it('removes admin access when the account email leaves the allowlist', async () => {
     const server = adminServer();
     const admin = server.client();
-    const { id } = (await register(admin, { email: 'admin@example.com', name: 'Admin' })).body.user;
+    const { id } = (await register(server, admin, { email: 'admin@example.com', name: 'Admin' })).body.user;
 
     const moved = await admin.patch(`/api/admin/users/${id}`, { email: 'moved@example.com' });
     expect(moved.body.user.isAdmin).toBe(false);
@@ -119,7 +119,7 @@ describe('/api/admin', () => {
 
   it('promotes an existing account when the server starts with that email', async () => {
     const first = createTestServer();
-    const created = await register(first.client(), { email: 'admin@example.com', name: 'Admin' });
+    const created = await register(first, first.client(), { email: 'admin@example.com', name: 'Admin' });
     expect(created.body.user.isAdmin).toBe(false);
     const cookie = created.headers['set-cookie'][0].split(';')[0];
 
@@ -147,7 +147,7 @@ describe('/api/admin', () => {
   it('keeps a Google account visible without its provider id', async () => {
     const server = adminServer();
     const admin = server.client();
-    await register(admin, { email: 'admin@example.com', name: 'Admin' });
+    await register(server, admin, { email: 'admin@example.com', name: 'Admin' });
     await server.client().post('/api/auth/google', {
       credential: googleCredential({ sub: 'google-secret-sub', email: 'google@example.com', name: 'Google Runner' }),
     });

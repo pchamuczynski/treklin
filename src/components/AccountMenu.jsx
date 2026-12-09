@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { connectUrl, enabledIntegrations, listConnections } from '../services/integrations';
 import { useAuth } from '../state/contexts';
+import AccountDialog from './AccountDialog';
 import AuthDialog from './AuthDialog';
 import './AccountMenu.css';
 
@@ -16,6 +17,7 @@ const initials = (name) =>
 const AccountMenu = ({ onManageIntegration, connectionVersion = 0 }) => {
   const { user, status, accountsAvailable, logOut } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [error, setError] = useState('');
   const [connected, setConnected] = useState([]);
 
@@ -114,6 +116,9 @@ const AccountMenu = ({ onManageIntegration, connectionVersion = 0 }) => {
                 </div>
               </div>
             </div>
+            <button type="button" className="menu-item" role="menuitem" onClick={() => setAccountOpen(true)}>
+              Account
+            </button>
             {user.isAdmin && (
               <a className="menu-item" role="menuitem" href="/admin">
                 Admin
@@ -130,6 +135,7 @@ const AccountMenu = ({ onManageIntegration, connectionVersion = 0 }) => {
           {error}
         </span>
       )}
+      {accountOpen && <AccountDialog onClose={() => setAccountOpen(false)} />}
     </div>
   );
 };

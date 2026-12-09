@@ -87,6 +87,44 @@ const MIGRATIONS = [
   `
   ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;
   `,
+  // 6: who can be found and followed, and the follows themselves
+  `
+  ALTER TABLE users ADD COLUMN discoverable INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE users ADD COLUMN allow_follow INTEGER NOT NULL DEFAULT 1;
+
+  CREATE TABLE follows (
+    follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    followee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TEXT NOT NULL,
+    PRIMARY KEY (follower_id, followee_id),
+    CHECK (follower_id != followee_id)
+  );
+  CREATE INDEX follows_followee_id ON follows(followee_id);
+  `,
+  // 7: events for the person who was followed, or whose friend invitation was accepted
+  `
+  CREATE TABLE community_events (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type       TEXT NOT NULL,
+    actor_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX community_events_user_id ON community_events(user_id, created_at);
+  `,
+  // 8: confirm an email-and-password account before it can be used.
+  // Accounts that already exist keep working; only new password sign-ups wait for the link.
+  `
+  UPDATE users SET email_verified = 1 WHERE password_hash IS NOT NULL AND email_verified = 0;
+
+  CREATE TABLE email_confirmations (
+    token_hash TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+  CREATE INDEX email_confirmations_user_id ON email_confirmations(user_id);
+  `,
 ];
 
 /** Runs `fn` atomically; rolls back if it throws. */

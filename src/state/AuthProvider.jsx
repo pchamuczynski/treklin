@@ -15,31 +15,6 @@ export const AuthProvider = ({ children }) => {
   const [status, setStatus] = useState(authService.areAccountsAvailable() ? 'loading' : 'ready');
   const [notice, setNotice] = useState(null);
 
-  useEffect(() => {
-    if (!authService.areAccountsAvailable()) return undefined;
-    const controller = new AbortController();
-    authService
-      .getCurrentUser({ signal: controller.signal })
-      .then(setUser)
-      .catch(() => setUser(GUEST_USER))
-      .finally(() => {
-        if (!controller.signal.aborted) setStatus('ready');
-      });
-    return () => controller.abort();
-  }, []);
-
-  // A request found the session gone (expired, or signed out elsewhere).
-  useEffect(
-    () =>
-      onUnauthorized(() => {
-        setUser((current) => {
-          if (!current.isGuest) setNotice('Your session has ended. Please sign in again.');
-          return GUEST_USER;
-        });
-      }),
-    [],
-  );
-
   const completeSignIn = useCallback(async ({ user: signedIn, notice: serverNotice }) => {
     let importNotice = null;
     try {
@@ -56,7 +31,58 @@ export const AuthProvider = ({ children }) => {
     return signedIn;
   }, []);
 
-  const register = useCallback(async (input) => completeSignIn(await authService.register(input)), [completeSignIn]);
+  // A request found the session gone (expired, or signed out elsewhere).
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        setUser((current) => {
+          if (!current.isGuest) setNotice('Your session has ended. Please sign in again.');
+          return GUEST_USER;
+        });
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!authService.areAccountsAvailable()) return undefined;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('email-confirm');
+    if (token) {
+      params.delete('email-confirm');
+      const query = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    }
+    const controller = new AbortController();
+    const load = async () => {
+      if (token) {
+        try {
+          await completeSignIn(await authService.confirmEmail(token));
+          return;
+        } catch (error) {
+          setNotice(error?.message || 'That confirmation link is no longer valid.');
+        }
+      }
+      try {
+        setUser(await authService.getCurrentUser({ signal: controller.signal }));
+      } catch {
+        if (!controller.signal.aborted) setUser(GUEST_USER);
+      }
+    };
+    load().finally(() => {
+      if (!controller.signal.aborted) setStatus('ready');
+    });
+    return () => controller.abort();
+  }, [completeSignIn]);
+
+  const register = useCallback(
+    async (input) => {
+      const result = await authService.register(input);
+      if (result.confirmationRequired) return result;
+      await completeSignIn(result);
+      return result;
+    },
+    [completeSignIn],
+  );
   const logIn = useCallback(async (input) => completeSignIn(await authService.logIn(input)), [completeSignIn]);
   const logInWithGoogle = useCallback(
     async (credential) => completeSignIn(await authService.logInWithGoogle(credential)),
@@ -65,6 +91,19 @@ export const AuthProvider = ({ children }) => {
 
   const logOut = useCallback(async () => {
     await authService.logOut();
+    disableGoogleAutoSelect();
+    setNotice(null);
+    setUser(GUEST_USER);
+  }, []);
+
+  const updateAccount = useCallback(async (input) => {
+    const next = await authService.updateAccount(input);
+    setUser(next);
+    return next;
+  }, []);
+
+  const deleteAccount = useCallback(async (input) => {
+    await authService.deleteAccount(input);
     disableGoogleAutoSelect();
     setNotice(null);
     setUser(GUEST_USER);
@@ -83,9 +122,11 @@ export const AuthProvider = ({ children }) => {
       logIn,
       logInWithGoogle,
       logOut,
+      updateAccount,
+      deleteAccount,
       dismissNotice,
     }),
-    [user, status, notice, register, logIn, logInWithGoogle, logOut, dismissNotice],
+    [user, status, notice, register, logIn, logInWithGoogle, logOut, updateAccount, deleteAccount, dismissNotice],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

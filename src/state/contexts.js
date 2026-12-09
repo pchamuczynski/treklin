@@ -14,7 +14,8 @@ const useRequiredContext = (context, name) => {
  * @returns {{
  *   user: import('../services/auth/authService').User, status: string, notice: string | null,
  *   accountsAvailable: boolean, googleSignInAvailable: boolean,
- *   register: Function, logIn: Function, logInWithGoogle: Function, logOut: Function, dismissNotice: Function,
+ *   register: Function, logIn: Function, logInWithGoogle: Function, logOut: Function,
+ *   updateAccount: Function, deleteAccount: Function, dismissNotice: Function,
  * }}
  */
 export const useAuth = () => useRequiredContext(AuthContext, 'useAuth');
