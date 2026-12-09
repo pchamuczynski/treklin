@@ -32,3 +32,19 @@ export const mergeFollows = (following, followers, friends) => {
       person.youFollow && person.followsYou ? 'You follow each other' : person.youFollow ? 'You follow them' : 'Follows you',
   }));
 };
+
+/**
+ * One list of invitations that are still waiting.
+ * Received invitations come first, because they can be accepted or rejected.
+ */
+export const pendingInvitations = (received, sent) => {
+  const rows = new Map();
+  for (const person of received) {
+    rows.set(person.id, { ...person, friendship: 'received', canView: false, direction: 'Invitation received' });
+  }
+  for (const person of sent) {
+    if (rows.has(person.id)) continue;
+    rows.set(person.id, { ...person, friendship: 'sent', canView: false, direction: 'Invitation sent' });
+  }
+  return [...rows.values()];
+};

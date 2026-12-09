@@ -15,7 +15,7 @@ import {
   unfollowUser,
 } from '../services/community/communityService';
 import AuthDialog from './AuthDialog';
-import { mergeFollows } from './communityFollows';
+import { mergeFollows, pendingInvitations } from './communityFollows';
 import './CommunityPanel.css';
 
 const initials = (name) =>
@@ -247,29 +247,17 @@ const CommunityPanel = ({ signedIn, onOpenPerson }) => {
   const typed = query.trim();
   const term = debounced.trim();
   const waiting = Boolean(typed) && (loading || typed !== term);
-  const receivedPeople = received.map((person) => ({ ...person, friendship: 'received', canView: false }));
-  const sentPeople = sent.map((person) => ({ ...person, friendship: 'sent', canView: false }));
+  const pending = pendingInvitations(received, sent);
   const friendPeople = friends.map((person) => ({ ...person, friendship: 'friends', canView: true }));
   const follows = mergeFollows(following, followers, friends);
 
   return (
     <div className="community-panel">
       <section className="community-followers">
-        <h3>Friend invitations</h3>
+        <h3>Pending</h3>
         <PeopleList
-          people={receivedPeople}
-          empty="No friend invitations."
-          pendingId={pendingId}
-          actionError={actionError}
-          onOpen={onOpenPerson}
-          friendActionsFor={friendActionsFor}
-        />
-      </section>
-      <section className="community-followers">
-        <h3>Sent invitations</h3>
-        <PeopleList
-          people={sentPeople}
-          empty="You have not sent an invitation."
+          people={pending}
+          empty="No pending invitations."
           pendingId={pendingId}
           actionError={actionError}
           onOpen={onOpenPerson}

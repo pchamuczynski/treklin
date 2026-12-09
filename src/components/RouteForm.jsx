@@ -47,9 +47,6 @@ const VisibilityChoice = ({ value, onChange }) => {
         aria-label={`visible to: ${visibilityLabel(value)}`}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="visibility-choice-mark" aria-hidden="true">
-          v
-        </span>
         {visibilityLabel(value)}
       </button>
       {open && (

@@ -7,15 +7,16 @@
  * development and light use:
  *  - Tiles:   https://operations.osmfoundation.org/policies/tiles/
  *  - Routing: OSRM demo server, no uptime guarantee
- *  - Search:  Photon by komoot, built for search-as-you-type
+ *  - Search:  Open-Meteo geocoding, cities and postal codes
  */
 export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Geocoding &copy; <a href="https://open-meteo.com/">Open-Meteo</a>';
 export const TILE_MAX_ZOOM = 19;
 
 export const ROUTING_URL = 'https://router.project-osrm.org/route/v1/driving';
 
-export const GEOCODING_URL = 'https://photon.komoot.io/api/';
+export const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 const originOf = (url) => new URL(url.replace(/\{[a-z]\}/g, 'x')).origin;
 

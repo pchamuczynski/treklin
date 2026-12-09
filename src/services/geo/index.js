@@ -1,7 +1,7 @@
 /**
- * Routing and place search on OpenStreetMap data:
- *  - Photon: place autocomplete and geocoding
- *  - OSRM:   routing
+ * Routing and place search:
+ *  - Open-Meteo: city and postal-code search and geocoding
+ *  - OSRM: routing
  *
  * Interface:
  *   calculateRoute(from, to, { signal }): Promise<RouteGeometry>
@@ -12,30 +12,34 @@ import { fetchJson } from '../../lib/http';
 
 const SUGGESTION_LIMIT = 5;
 
-/** Builds a readable label from a Photon feature, e.g. "Gdańsk, województwo pomorskie, Polska". */
-export const toSuggestion = (feature) => {
-  const p = feature?.properties ?? {};
-  const street = [p.street, p.housenumber].filter(Boolean).join(' ');
-  const mainText = p.name || street || p.city || '';
-  const context = [p.name ? street : '', p.city, p.state, p.country].filter((part) => part && part !== mainText);
+/** Builds a readable label from a geocoding result, e.g. "Gdańsk, Pomerania, Poland". */
+export const toSuggestion = (place) => {
+  const mainText = place?.name || '';
+  const context = [place?.admin1, place?.country].filter((part) => part && part !== mainText);
   const secondaryText = [...new Set(context)].join(', ');
   return {
-    id: `${p.osm_type ?? ''}${p.osm_id ?? mainText}`,
+    id: String(place?.id ?? mainText),
     description: [mainText, secondaryText].filter(Boolean).join(', '),
     mainText,
     secondaryText,
   };
 };
 
-const photonSearch = async (query, limit, signal) => {
-  const params = new URLSearchParams({ q: query, limit: String(limit) });
+const placeSearch = async (query, count, signal) => {
+  const params = new URLSearchParams({
+    name: query,
+    count: String(count),
+    language: 'en',
+    format: 'json',
+  });
   const data = await fetchJson(`${GEOCODING_URL}?${params}`, { signal });
-  return Array.isArray(data?.features) ? data.features : [];
+  return Array.isArray(data?.results) ? data.results : [];
 };
 
 const geocode = async (place, signal) => {
-  const [feature] = await photonSearch(place, 1, signal);
-  const [lng, lat] = feature?.geometry?.coordinates ?? [];
+  const [match] = await placeSearch(place, 1, signal);
+  const lat = match?.latitude;
+  const lng = match?.longitude;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     throw new Error(`Location not found: ${place}`);
   }
@@ -43,11 +47,11 @@ const geocode = async (place, signal) => {
 };
 
 export const searchPlaces = async (query, { signal } = {}) => {
-  const features = await photonSearch(query, SUGGESTION_LIMIT, signal);
+  const places = await placeSearch(query, SUGGESTION_LIMIT, signal);
   const seen = new Set();
-  return features.map(toSuggestion).filter((s) => {
-    if (!s.mainText || seen.has(s.description)) return false;
-    seen.add(s.description);
+  return places.map(toSuggestion).filter((suggestion) => {
+    if (!suggestion.mainText || seen.has(suggestion.description)) return false;
+    seen.add(suggestion.description);
     return true;
   });
 };

@@ -53,14 +53,10 @@ fieldset.auto-import {
   text-align: left;
 }
 
-.visibility-choice-current {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.visibility-choice-mark {
-  font-size: 12px;
+.visibility-choice-current,
+.visibility-choice-option {
+  color: #007bff;
+  text-decoration: underline;
 }
 
 .visibility-choice-list {
