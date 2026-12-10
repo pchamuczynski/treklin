@@ -49,6 +49,7 @@ describe('Strava client', () => {
       elapsed_time: 1800,
       start_date: '2025-06-01T06:00:00Z',
       start_date_local: '2025-06-01T08:00:00Z',
+      trainer: false,
     });
   });
 

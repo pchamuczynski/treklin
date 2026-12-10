@@ -5,7 +5,19 @@ import { validateWorkoutInput } from './workout';
 
 describe('activities', () => {
   it('supports the full list', () => {
-    expect(ACTIVITIES).toEqual(['Running', 'Walking', 'Hiking', 'Cycling', 'Swimming', 'Kayaking', 'Rollerski', 'Cross-country skiing']);
+    expect(ACTIVITIES).toEqual([
+      'Running',
+      'Treadmill',
+      'Walking',
+      'Hiking',
+      'Cycling',
+      'Swimming',
+      'Kayaking',
+      'Rowing',
+      'Indoor rower',
+      'Rollerski',
+      'Cross-country skiing',
+    ]);
   });
 
   it('maps free text and aliases onto supported activities', () => {
@@ -13,6 +25,9 @@ describe('activities', () => {
     expect(normalizeActivity(' Roller-ski ')).toBe('Rollerski');
     expect(normalizeActivity('XC ski')).toBe('Cross-country skiing');
     expect(normalizeActivity('Nordic skiing')).toBe('Cross-country skiing');
+    expect(normalizeActivity('Treadmill')).toBe('Treadmill');
+    expect(normalizeActivity('Indoor rower')).toBe('Indoor rower');
+    expect(normalizeActivity('rowing')).toBe('Rowing');
     expect(normalizeActivity('Yoga')).toBeNull();
   });
 

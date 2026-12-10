@@ -4,11 +4,14 @@
  */
 export const ACTIVITIES = Object.freeze([
   'Running',
+  'Treadmill',
   'Walking',
   'Hiking',
   'Cycling',
   'Swimming',
   'Kayaking',
+  'Rowing',
+  'Indoor rower',
   'Rollerski',
   'Cross-country skiing',
 ]);
@@ -25,11 +28,14 @@ const key = (text) => String(text ?? '').toLowerCase().replace(/[^a-z]/g, '');
 const ALIASES = new Map(
   Object.entries({
     Running: ['run', 'running', 'jog', 'jogging'],
+    Treadmill: ['treadmill', 'treadmills', 'indoorrun', 'indoorrunning'],
     Walking: ['walk', 'walking'],
     Hiking: ['hike', 'hiking', 'trekking'],
     Cycling: ['cycling', 'bike', 'biking', 'ride', 'bicycle'],
     Swimming: ['swim', 'swimming'],
     Kayaking: ['kayak', 'kayaking'],
+    Rowing: ['row', 'rowing', 'scull', 'sculling'],
+    'Indoor rower': ['indoorrower', 'indoorrowing', 'rowingmachine', 'erg', 'ergometer'],
     Rollerski: ['rollerski', 'rollerskis', 'rollerskiing'],
     'Cross-country skiing': ['crosscountryskiing', 'crosscountryski', 'xcski', 'xcskiing', 'nordicski', 'nordicskiing'],
   }).flatMap(([activity, aliases]) => aliases.map((alias) => [alias, activity])),

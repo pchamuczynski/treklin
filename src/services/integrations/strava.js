@@ -7,7 +7,7 @@ import { WORKOUT_SOURCES, createWorkout } from '../../domain/workout';
 const SPORT_TYPE_TO_ACTIVITY = Object.freeze({
   Run: 'Running',
   TrailRun: 'Running',
-  VirtualRun: 'Running',
+  VirtualRun: 'Treadmill',
   Walk: 'Walking',
   Hike: 'Hiking',
   Ride: 'Cycling',
@@ -18,12 +18,15 @@ const SPORT_TYPE_TO_ACTIVITY = Object.freeze({
   VirtualRide: 'Cycling',
   Swim: 'Swimming',
   Kayaking: 'Kayaking',
+  Rowing: 'Rowing',
+  VirtualRow: 'Indoor rower',
   RollerSki: 'Rollerski',
   NordicSki: 'Cross-country skiing',
 });
 
 export const mapStravaActivity = (activity) => {
-  const kind = SPORT_TYPE_TO_ACTIVITY[activity?.sport_type ?? activity?.type];
+  const sport = activity?.sport_type ?? activity?.type;
+  const kind = sport === 'Run' && activity?.trainer ? 'Treadmill' : SPORT_TYPE_TO_ACTIVITY[sport];
   const distance = Number(activity?.distance);
   const startedAt = Date.parse(activity?.start_date);
   if (!kind || !(distance > 0) || activity.id == null || typeof activity.start_date_local !== 'string') return null;

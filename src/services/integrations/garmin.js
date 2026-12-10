@@ -10,7 +10,8 @@ import { WORKOUT_SOURCES, createWorkout } from '../../domain/workout';
 const ACTIVITY_TYPE_TO_ACTIVITY = Object.freeze({
   RUNNING: 'Running',
   TRAIL_RUNNING: 'Running',
-  TREADMILL_RUNNING: 'Running',
+  TREADMILL_RUNNING: 'Treadmill',
+  INDOOR_RUNNING: 'Treadmill',
   STREET_RUNNING: 'Running',
   TRACK_RUNNING: 'Running',
   WALKING: 'Walking',
@@ -27,6 +28,9 @@ const ACTIVITY_TYPE_TO_ACTIVITY = Object.freeze({
   OPEN_WATER_SWIMMING: 'Swimming',
   KAYAKING: 'Kayaking',
   KAYAKING_V2: 'Kayaking',
+  ROWING: 'Rowing',
+  ROWING_V2: 'Rowing',
+  INDOOR_ROWING: 'Indoor rower',
   CROSS_COUNTRY_SKIING_WS: 'Cross-country skiing',
   SKATE_SKIING_WS: 'Cross-country skiing',
 });

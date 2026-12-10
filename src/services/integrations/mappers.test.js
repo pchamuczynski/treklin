@@ -25,12 +25,16 @@ describe('Strava mapper', () => {
 
   it('maps the new activity types', () => {
     const base = { id: 1, distance: 1000, start_date: '2025-01-01T08:00:00Z', start_date_local: '2025-01-01T09:00:00Z' };
-    expect(['Swim', 'Kayaking', 'RollerSki', 'NordicSki'].map((sport_type) => mapStravaActivity({ ...base, sport_type }).activity)).toEqual([
+    expect(['Swim', 'Kayaking', 'Rowing', 'VirtualRow', 'VirtualRun', 'RollerSki', 'NordicSki'].map((sport_type) => mapStravaActivity({ ...base, sport_type }).activity)).toEqual([
       'Swimming',
       'Kayaking',
+      'Rowing',
+      'Indoor rower',
+      'Treadmill',
       'Rollerski',
       'Cross-country skiing',
     ]);
+    expect(mapStravaActivity({ ...base, sport_type: 'Run', trainer: true }).activity).toBe('Treadmill');
   });
 
   it('skips unsupported or empty activities', () => {
@@ -59,6 +63,13 @@ describe('Garmin mapper', () => {
       externalId: '987',
       startedAt: '2025-06-01T23:30:00.000Z',
     });
+  });
+
+  it('maps treadmill, rowing, and indoor rowing', () => {
+    const base = { activityId: 1, distanceInMeters: 1000, startTimeInSeconds: 1_700_000_000 };
+    expect(['TREADMILL_RUNNING', 'INDOOR_RUNNING', 'ROWING', 'ROWING_V2', 'INDOOR_ROWING', 'KAYAKING'].map(
+      (activityType) => mapGarminActivity({ ...base, activityType }).activity,
+    )).toEqual(['Treadmill', 'Treadmill', 'Rowing', 'Rowing', 'Indoor rower', 'Kayaking']);
   });
 
   it('skips unsupported activity types', () => {

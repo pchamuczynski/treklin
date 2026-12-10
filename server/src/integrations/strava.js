@@ -42,6 +42,7 @@ export const publicActivity = (activity) => {
     elapsed_time: activity.elapsed_time ?? 0,
     start_date: activity.start_date,
     start_date_local: activity.start_date_local ?? activity.start_date,
+    trainer: activity.trainer === true || activity.trainer === 1 || activity.trainer === '1',
   };
 };
 
