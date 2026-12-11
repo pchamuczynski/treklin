@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cumulativeDistances, haversineDistance, isValidCoordinate, pointAtFraction } from './geo';
+import { cumulativeDistances, decodePolyline, haversineDistance, isValidCoordinate, limitPathPoints, pointAtFraction } from './geo';
 
 describe('geo', () => {
   it('computes haversine distance', () => {
@@ -25,6 +25,22 @@ describe('geo', () => {
     const [lat, lng] = pointAtFraction(path, cumulative, 0.5);
     expect(lat).toBeCloseTo(0, 6);
     expect(lng).toBeCloseTo(0.55, 3);
+  });
+
+  it('decodes an OSRM polyline and keeps both ends when thinning a long path', () => {
+    const decoded = decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@');
+    expect(decoded).toHaveLength(3);
+    expect(decoded[0][0]).toBeCloseTo(38.5, 2);
+    expect(decoded[0][1]).toBeCloseTo(-120.2, 2);
+    expect(decoded[2][0]).toBeCloseTo(43.252, 2);
+    expect(decoded[2][1]).toBeCloseTo(-126.453, 2);
+
+    const path = Array.from({ length: 10 }, (_, index) => [index, index]);
+    const limited = limitPathPoints(path, 4);
+    expect(limited).toHaveLength(4);
+    expect(limited[0]).toEqual(path[0]);
+    expect(limited.at(-1)).toEqual(path.at(-1));
+    expect(limitPathPoints(path, 20)).toBe(path);
   });
 
   it('clamps fractions to the path ends', () => {

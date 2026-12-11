@@ -1,51 +1,113 @@
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { AttributionControl, Map, Marker, NavigationControl } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
-import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from '../../config/mapServices';
-import { DEFAULT_CENTER, DEFAULT_ZOOM, ROUTE_LINE_STYLE } from './mapDefaults';
+import { MAP_ATTRIBUTION, MAP_STYLE_URL } from '../../config/mapServices';
+import { useI18n } from '../../i18n/useI18n';
+import { applyMapLanguage } from './mapLanguage';
+import { DEFAULT_CENTER, DEFAULT_ZOOM } from './mapDefaults';
 
-const toLeafletIcon = ({ url, size }) => L.icon({ iconUrl: url, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+const EMPTY_LINE = Object.freeze({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: {} });
 
-/** Renders a route with Leaflet + OpenStreetMap tiles. Map objects are created once and updated in place. */
+const toLngLat = ([lat, lng]) => [lng, lat];
+
+const markerElement = ({ url, size }) => {
+  const image = document.createElement('img');
+  image.src = url;
+  image.width = size;
+  image.height = size;
+  image.alt = '';
+  image.draggable = false;
+  return image;
+};
+
+/** Renders a route with OpenFreeMap. Place names follow the site language. */
 const LeafletRouteMap = ({ path, endpoints, progressMarker }) => {
   const containerRef = useRef(null);
-  const [scene, setScene] = useState(null);
+  const markersRef = useRef([]);
+  const [map, setMap] = useState(null);
+  const { language } = useI18n();
+  const languageRef = useRef(language);
+  languageRef.current = language;
 
   useEffect(() => {
-    const map = L.map(containerRef.current).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: TILE_MAX_ZOOM }).addTo(map);
-    const polyline = L.polyline([], ROUTE_LINE_STYLE).addTo(map);
-    const markers = L.layerGroup().addTo(map);
-    setScene({ map, polyline, markers });
-    return () => map.remove();
+    const instance = new Map({
+      container: containerRef.current,
+      style: MAP_STYLE_URL,
+      center: toLngLat(DEFAULT_CENTER),
+      zoom: DEFAULT_ZOOM,
+      attributionControl: false,
+      // CJK names are drawn with the system font. The tile fonts cover Latin and Cyrillic.
+      localIdeographFontFamily: 'sans-serif',
+    });
+    instance.addControl(new NavigationControl({ showCompass: false }), 'top-left');
+    instance.addControl(new AttributionControl({ customAttribution: MAP_ATTRIBUTION }), 'bottom-right');
+    instance.dragRotate.disable();
+    instance.touchZoomRotate.disableRotation();
+
+    instance.on('load', () => {
+      instance.addSource('route', { type: 'geojson', data: EMPTY_LINE });
+      instance.addLayer({
+        id: 'route',
+        type: 'line',
+        source: 'route',
+        paint: { 'line-color': '#2196F3', 'line-width': 4, 'line-opacity': 0.9 },
+      });
+      applyMapLanguage(instance, languageRef.current);
+      setMap(instance);
+    });
+
+    return () => {
+      markersRef.current.forEach((marker) => marker.remove());
+      markersRef.current = [];
+      instance.remove();
+      setMap(null);
+    };
   }, []);
 
   useEffect(() => {
-    if (!scene || !containerRef.current) return undefined;
-    const observer = new ResizeObserver(() => scene.map.invalidateSize());
+    if (!map || !containerRef.current) return undefined;
+    const observer = new ResizeObserver(() => map.resize());
     observer.observe(containerRef.current);
     return () => observer.disconnect();
-  }, [scene]);
+  }, [map]);
 
   useEffect(() => {
-    if (!scene) return;
-    scene.polyline.setLatLngs(path ?? []);
-    if (path) scene.map.fitBounds(scene.polyline.getBounds(), { padding: [20, 20] });
-  }, [scene, path]);
-
-  useEffect(() => {
-    if (!scene) return;
-    scene.markers.clearLayers();
-    const place = (spec, zIndexOffset = 0) => {
-      if (!spec) return;
-      L.marker(spec.position, { icon: toLeafletIcon(spec.icon), title: spec.title, keyboard: false, zIndexOffset }).addTo(
-        scene.markers,
+    if (!map?.getSource('route')) return;
+    const coordinates = (path ?? []).map(toLngLat);
+    map.getSource('route').setData({ ...EMPTY_LINE, geometry: { type: 'LineString', coordinates } });
+    if (coordinates.length >= 2) {
+      const lngs = coordinates.map((point) => point[0]);
+      const lats = coordinates.map((point) => point[1]);
+      map.fitBounds(
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { padding: 24, animate: false },
       );
+    }
+  }, [map, path]);
+
+  useEffect(() => {
+    if (!map) return;
+    markersRef.current.forEach((marker) => marker.remove());
+    const place = (spec) => {
+      if (!spec) return;
+      const marker = new Marker({ element: markerElement(spec.icon), anchor: 'center' })
+        .setLngLat(toLngLat(spec.position))
+        .addTo(map);
+      if (spec.title) marker.getElement().title = spec.title;
+      markersRef.current.push(marker);
     };
     place(endpoints?.start);
     place(endpoints?.finish);
-    place(progressMarker, 1000);
-  }, [scene, endpoints, progressMarker]);
+    place(progressMarker);
+  }, [map, endpoints, progressMarker]);
+
+  useEffect(() => {
+    if (!map?.getStyle()) return;
+    applyMapLanguage(map, language);
+  }, [map, language]);
 
   return (
     <div className="route-map">

@@ -25,6 +25,7 @@ const buildCsp = (env) => {
     'img-src': ["'self'", 'data:', ...MAP_SERVICE_ORIGINS.images, ...(google ? ['https://*.googleusercontent.com'] : [])],
     'connect-src': ["'self'", ...MAP_SERVICE_ORIGINS.connect, ...api, ...gsi('')],
     'frame-src': gsi(''),
+    'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
@@ -68,6 +69,10 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       sourcemap: false,
+    },
+    // MapLibre locates its worker beside its own module. Prebundling moves the module and the worker URL 404s, so the map stays blank.
+    optimizeDeps: {
+      exclude: ['maplibre-gl'],
     },
     test: {
       environment: 'node',

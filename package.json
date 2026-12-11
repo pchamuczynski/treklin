@@ -18,7 +18,7 @@
     "@mdi/js": "^7.4.47",
     "@rapideditor/country-coder": "^6.0.0",
     "flag-icons": "^7.6.0",
-    "leaflet": "^1.9.4",
+    "maplibre-gl": "^6.22.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

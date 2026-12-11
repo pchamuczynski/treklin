@@ -56,3 +56,47 @@ export const pointAtFraction = (path, cumulative, fraction) => {
   const t = segment === 0 ? 0 : (target - cumulative[lo - 1]) / segment;
   return [prev[0] + (next[0] - prev[0]) * t, prev[1] + (next[1] - prev[1]) * t];
 };
+
+/** Decodes a Google/OSRM polyline into `[lat, lng]` points. Precision 5 is OSRM's default. */
+export const decodePolyline = (encoded, precision = 5) => {
+  const coordinates = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  const factor = 10 ** precision;
+  while (index < encoded.length) {
+    let result = 0;
+    let shift = 0;
+    let byte = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
+
+    result = 0;
+    shift = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lng += result & 1 ? ~(result >> 1) : result >> 1;
+    coordinates.push([lat / factor, lng / factor]);
+  }
+  return coordinates;
+};
+
+/**
+ * Thins a path down to `maxPoints` without dropping either end.
+ * A straight slice of the first N points cuts a long route off before it arrives.
+ */
+export const limitPathPoints = (path, maxPoints) => {
+  if (!Array.isArray(path) || path.length <= maxPoints || maxPoints < 2) return path;
+  const stride = Math.ceil((path.length - 1) / (maxPoints - 1));
+  const limited = [];
+  for (let i = 0; i < path.length - 1; i += stride) limited.push(path[i]);
+  limited.push(path[path.length - 1]);
+  return limited;
+};

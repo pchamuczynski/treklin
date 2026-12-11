@@ -63,6 +63,14 @@ describe('sanitizeRoutes', () => {
     expect(sanitizeRoutes({})).toEqual([]);
   });
 
+  it('keeps the destination when a route has more points than the store allows', () => {
+    const coordinates = Array.from({ length: 50_001 }, (_, index) => [index / 1000, index / 1000]);
+    const [route] = sanitizeRoutes([{ ...legacyRoute, coordinates }]);
+    expect(route.coordinates.length).toBeLessThanOrEqual(50_000);
+    expect(route.coordinates[0]).toEqual(coordinates[0]);
+    expect(route.coordinates.at(-1)).toEqual(coordinates.at(-1));
+  });
+
   it('strips control characters and enforces length limits', () => {
     const [route] = sanitizeRoutes([{ ...legacyRoute, name: `evil\u0000${'x'.repeat(500)}` }]);
     expect(route.name.startsWith('evilx')).toBe(true);

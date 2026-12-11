@@ -3,7 +3,7 @@
  * Anything malformed is dropped rather than allowed to crash the UI.
  * Also migrates the legacy v1 shape (numeric ids, `created`, `timestamp`, stored `coveredDistance`).
  */
-import { isValidCoordinate } from '../lib/geo.js';
+import { isValidCoordinate, limitPathPoints } from '../lib/geo.js';
 import { isWorkoutActivity, normalizeActivities } from './activities.js';
 import { normalizeAutoImport } from './autoImport.js';
 import { ROUTE_LIMITS, cleanText } from './route.js';
@@ -55,9 +55,10 @@ export const sanitizeRoute = (raw) => {
   const id = toId(raw.id);
   const from = cleanText(raw.from, ROUTE_LIMITS.MAX_LOCATION_LENGTH);
   const to = cleanText(raw.to, ROUTE_LIMITS.MAX_LOCATION_LENGTH);
-  const coordinates = Array.isArray(raw.coordinates)
-    ? raw.coordinates.slice(0, ROUTE_LIMITS.MAX_COORDINATES).filter(isValidCoordinate).map(([lat, lng]) => [lat, lng])
-    : [];
+  const coordinates = limitPathPoints(
+    Array.isArray(raw.coordinates) ? raw.coordinates.filter(isValidCoordinate).map(([lat, lng]) => [lat, lng]) : [],
+    ROUTE_LIMITS.MAX_COORDINATES,
+  );
   if (!id || !from || !to || coordinates.length < 2) return null;
 
   const workouts = Array.isArray(raw.workouts) ? raw.workouts.map(sanitizeWorkout).filter(Boolean) : [];
