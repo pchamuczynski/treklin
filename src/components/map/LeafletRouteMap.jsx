@@ -1,5 +1,10 @@
-import { AttributionControl, Map, Marker, NavigationControl } from 'maplibre-gl';
+import { AttributionControl, Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+// The bundled app's address is not next to MapLibre's worker file. Point at the
+// real file so production does not load index.html as the worker and drop every label.
+setWorkerUrl(maplibreWorkerUrl);
 import { useEffect, useRef, useState } from 'react';
 import { MAP_ATTRIBUTION, MAP_STYLE_URL } from '../../config/mapServices';
 import { useI18n } from '../../i18n/useI18n';
