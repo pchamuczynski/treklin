@@ -29,6 +29,7 @@ describe('sanitizeRoutes', () => {
     expect(route).not.toHaveProperty('coveredDistance');
     expect(route.visibility).toBe('public');
     expect(route.via).toEqual([]);
+    expect(route.deadline).toBeNull();
     expect(route.autoImport).toEqual({ enabled: false, activities: [], sources: [], since: null, excluded: [] });
     expect(route.workouts[0]).toMatchObject({ source: 'manual', externalId: null, createdAt: '2025-06-19T10:00:00.000Z' });
   });
@@ -88,6 +89,13 @@ describe('sanitizeRoutes', () => {
     expect(route.coordinates.length).toBeLessThanOrEqual(50_000);
     expect(route.coordinates[0]).toEqual(coordinates[0]);
     expect(route.coordinates.at(-1)).toEqual(coordinates.at(-1));
+  });
+
+  it('keeps a real deadline and drops one that is not a date', () => {
+    const [kept] = sanitizeRoutes([{ ...legacyRoute, id: 'dated', deadline: '2026-12-20' }]);
+    const [dropped] = sanitizeRoutes([{ ...legacyRoute, id: 'junk', deadline: 'soon' }]);
+    expect(kept.deadline).toBe('2026-12-20');
+    expect(dropped.deadline).toBeNull();
   });
 
   it('strips control characters and enforces length limits', () => {

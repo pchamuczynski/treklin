@@ -17,6 +17,7 @@
  *   autoImport: import('./autoImport').AutoImportSettings,
  *   workouts: import('./workout').Workout[],
  *   visibility: 'public' | 'private' | 'friends',
+ *   deadline: string | null,  // local calendar day `YYYY-MM-DD`, or none
  *   createdAt: string,
  * }} Route
  */
@@ -25,7 +26,7 @@ import { createId } from '../lib/id.js';
 import { normalizeActivities } from './activities.js';
 import { resolveAutoImport, validateAutoImport } from './autoImport.js';
 import { normalizeVisibility } from './visibility.js';
-import { sortWorkoutsByDate, totalDistance } from './workout.js';
+import { isValidIsoDate, sortWorkoutsByDate, totalDistance } from './workout.js';
 
 export const ROUTE_LIMITS = Object.freeze({
   MAX_NAME_LENGTH: 100,
@@ -59,13 +60,43 @@ export const cleanVia = (via) => {
   return stops;
 };
 
-export const validateRouteInput = ({ from, to, activities, autoImport }) => {
+/** A calendar day, or null when the route has no deadline. */
+export const cleanDeadline = (value) => (isValidIsoDate(value) ? value : null);
+
+/**
+ * Local instant when a deadline day is over: the start of the next calendar day.
+ * @param {string} isoDate
+ */
+const deadlineEnd = (isoDate) => {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day + 1).getTime();
+};
+
+/**
+ * How a deadline should be drawn. `soon` means less than 10% of the time from
+ * creation to the deadline is left. `overdue` means that day has ended.
+ * @returns {{ deadline: string, state: 'ok' | 'soon' | 'overdue', remainingMs: number } | null}
+ */
+export const deadlineView = (route, now = new Date()) => {
+  const deadline = cleanDeadline(route?.deadline);
+  if (!deadline) return null;
+  const end = deadlineEnd(deadline);
+  const start = new Date(route.createdAt).getTime();
+  const remainingMs = end - now.getTime();
+  if (remainingMs <= 0) return { deadline, state: 'overdue', remainingMs };
+  const total = end - (Number.isFinite(start) ? start : now.getTime());
+  const state = total <= 0 || remainingMs / total < 0.1 ? 'soon' : 'ok';
+  return { deadline, state, remainingMs };
+};
+
+export const validateRouteInput = ({ from, to, activities, autoImport, deadline }) => {
   const errors = {};
   if (!cleanText(from, ROUTE_LIMITS.MAX_LOCATION_LENGTH)) errors.from = 'Enter a start location';
   if (!cleanText(to, ROUTE_LIMITS.MAX_LOCATION_LENGTH)) errors.to = 'Enter a destination';
   if (normalizeActivities(activities).length === 0) errors.activities = 'Select at least one activity';
   const autoImportError = validateAutoImport(autoImport);
   if (autoImportError) errors.autoImport = autoImportError;
+  if (deadline && !isValidIsoDate(deadline)) errors.deadline = 'Enter a valid date';
   return errors;
 };
 
@@ -93,6 +124,7 @@ export const createRoute = (details, geometry, now = new Date()) => {
     autoImport: resolveAutoImport(null, details.autoImport, now, clean.activities),
     workouts: [],
     visibility: normalizeVisibility(details.visibility),
+    deadline: cleanDeadline(details.deadline),
     createdAt: new Date().toISOString(),
   };
 };
@@ -106,6 +138,7 @@ export const updateRoute = (route, details, geometry = route, now = new Date()) 
     ...pickGeometry(geometry),
     autoImport: resolveAutoImport(route.autoImport, details.autoImport, now, clean.activities),
     visibility: normalizeVisibility(details.visibility ?? route.visibility),
+    deadline: Object.hasOwn(details, 'deadline') ? cleanDeadline(details.deadline) : cleanDeadline(route.deadline),
   };
 };
 

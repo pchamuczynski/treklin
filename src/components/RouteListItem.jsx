@@ -1,11 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { completionDate, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
-import { getCoveredDistance, getProgress } from '../domain/route';
+import { deadlineView, getCoveredDistance, getProgress } from '../domain/route';
 import { normalizeVisibility, visibilityLabel } from '../domain/visibility';
 import { totalWorkoutDuration } from '../domain/workout';
 import { activityName } from '../i18n/translate';
 import { useI18n } from '../i18n/useI18n';
-import { formatDate, formatDateTime, formatDistance, formatDuration, formatPercent, placeCity } from '../lib/format';
+import { formatDate, formatDateTime, formatDistance, formatDuration, formatPercent, formatRemaining, placeCity } from '../lib/format';
 import ActivityIcon from './ActivityIcon';
 import RouteBadges from './RouteBadges';
 
@@ -45,6 +45,7 @@ const RouteListItem = memo(function RouteListItem({
     if (selectAllRef.current) selectAllRef.current.indeterminate = checked.length > 0 && !allChecked;
   }, [checked.length, allChecked]);
 
+  const deadline = deadlineView(route);
   const visibilityMark = readOnly ? null : (
     <span className="route-visibility">{t('visibility.mark', { label: visibilityLabel(normalizeVisibility(route.visibility)) })}</span>
   );
@@ -74,6 +75,15 @@ const RouteListItem = memo(function RouteListItem({
       )}
 
       <div className="route-content">
+        <p className="route-dates">
+          <span className="route-created-line">{t('route.createdOn', { date: formatDateTime(route.createdAt) })}</span>
+          {deadline && (
+            <span className="route-deadline">
+              <span className="route-created-line">{t('route.passesOn', { date: formatDate(deadline.deadline) })}</span>
+              <span className={`route-deadline-when is-${deadline.state}`}>{formatRemaining(deadline.remainingMs)}</span>
+            </span>
+          )}
+        </p>
         <div className="route-fold-row">
           <button
             type="button"

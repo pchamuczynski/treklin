@@ -27,6 +27,16 @@ fieldset.auto-import {
   padding: 10px 12px;
 }
 
+.route-added-on {
+  margin: 4px 0 0;
+  color: #333;
+  font-size: 14px;
+}
+
+.visibility-heading {
+  margin-top: 4px;
+}
+
 .visibility-choice {
   display: flex;
   flex-wrap: wrap;

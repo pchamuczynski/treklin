@@ -6,13 +6,13 @@ import { ACTIVITIES } from '../domain/activities';
 import { translateText } from '../i18n/translate';
 import { useI18n } from '../i18n/useI18n';
 import { IMPORT_SOURCE_IDS, importSourceLabel, isRouteCompleted } from '../domain/autoImport';
-import { DEFAULT_ROUTE_ACTIVITIES, ROUTE_LIMITS, createRoute, updateRoute, validateRouteInput } from '../domain/route';
+import { DEFAULT_ROUTE_ACTIVITIES, ROUTE_LIMITS, cleanDeadline, createRoute, updateRoute, validateRouteInput } from '../domain/route';
 import { createId } from '../lib/id';
 import { VISIBILITY_CHOICES, normalizeVisibility, visibilityLabel } from '../domain/visibility';
 import { useConnectedSources } from '../hooks/useConnectedSources';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useRouteCalculation } from '../hooks/useRouteCalculation';
-import { formatDistance } from '../lib/format';
+import { formatDateTime, formatDistance } from '../lib/format';
 import { formatLatLng, keptEndpoint } from '../lib/geo';
 import { reversePlace } from '../services/geo';
 import ActivityPicker from './ActivityPicker';
@@ -181,6 +181,9 @@ const RouteForm = ({
   const [dropIndex, setDropIndex] = useState(null);
   const [activities, setActivities] = useState(route?.activities ?? DEFAULT_ROUTE_ACTIVITIES);
   const [visibility, setVisibility] = useState(() => normalizeVisibility(route?.visibility ?? defaultVisibility));
+  const [createdAt] = useState(() => route?.createdAt ?? new Date().toISOString());
+  const [deadlineOn, setDeadlineOn] = useState(() => Boolean(cleanDeadline(route?.deadline)));
+  const [deadline, setDeadline] = useState(() => cleanDeadline(route?.deadline) ?? '');
   const [sources, setSources] = useState(() => new Set(route?.autoImport.sources ?? []));
   const sourcesTouched = useRef(isEdit);
   const [errors, setErrors] = useState({});
@@ -480,6 +483,7 @@ const RouteForm = ({
       activities,
       autoImport: { enabled: chosen.length > 0, activities, sources: chosen },
       visibility,
+      deadline: deadlineOn ? deadline || 'missing' : null,
     };
     const validation = validateRouteInput(details);
     setErrors(validation);
@@ -490,7 +494,10 @@ const RouteForm = ({
   return (
     <section className="route-form-panel" aria-labelledby="route-form-title">
       <div className="dialog-header">
-        <h3 id="route-form-title">{isEdit ? t('route.edit') : t('route.create')}</h3>
+        <div>
+          <h3 id="route-form-title">{isEdit ? t('route.edit') : t('route.create')}</h3>
+          <p className="route-added-on">{t('route.addedOn', { date: formatDateTime(createdAt) })}</p>
+        </div>
         <button type="button" className="close-btn" onClick={onCancel} aria-label={t('common.close')}>
           ×
         </button>
@@ -613,6 +620,38 @@ const RouteForm = ({
           {errors.activities && <p className="field-error">{translateText(errors.activities)}</p>}
         </fieldset>
 
+        <div className="form-group">
+          <label className="checkbox-row" htmlFor="route-deadline-enabled">
+            <input
+              id="route-deadline-enabled"
+              type="checkbox"
+              checked={deadlineOn}
+              onChange={(event) => {
+                setDeadlineOn(event.target.checked);
+                setErrors((prev) => ({ ...prev, deadline: undefined }));
+              }}
+            />
+            {t('route.finishBefore')}
+          </label>
+          {deadlineOn && (
+            <>
+              <input
+                id="route-deadline"
+                type="date"
+                aria-label={t('route.finishBefore')}
+                value={deadline}
+                onChange={(event) => {
+                  setDeadline(event.target.value);
+                  setErrors((prev) => ({ ...prev, deadline: undefined }));
+                }}
+              />
+              <p className="field-hint">{t('route.deadlineHint')}</p>
+            </>
+          )}
+          {errors.deadline && <p className="field-error">{translateText(errors.deadline)}</p>}
+        </div>
+
+        <h4 className="form-legend visibility-heading">{t('visibility.heading')}</h4>
         <VisibilityChoice value={visibility} onChange={setVisibility} />
 
         <fieldset className="form-group auto-import">

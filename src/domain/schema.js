@@ -6,7 +6,7 @@
 import { isValidCoordinate, limitPathPoints } from '../lib/geo.js';
 import { isWorkoutActivity, normalizeActivities } from './activities.js';
 import { normalizeAutoImport } from './autoImport.js';
-import { ROUTE_LIMITS, cleanText, cleanVia } from './route.js';
+import { ROUTE_LIMITS, cleanDeadline, cleanText, cleanVia } from './route.js';
 import { normalizeVisibility } from './visibility.js';
 import { WORKOUT_LIMITS, WORKOUT_SOURCES, durationSeconds, isValidIsoDate, sortWorkoutsByDate } from './workout.js';
 
@@ -82,6 +82,7 @@ export const sanitizeRoute = (raw) => {
     autoImport: normalizeAutoImport(raw.autoImport, activities),
     workouts: sortWorkoutsByDate(workouts),
     visibility: normalizeVisibility(raw.visibility),
+    deadline: cleanDeadline(raw.deadline),
     createdAt,
   };
 };

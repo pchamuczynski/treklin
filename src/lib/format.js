@@ -40,6 +40,16 @@ export const formatDateTime = (isoTimestamp) =>
     minute: '2-digit',
   });
 
+/** "in 14 days" or "3 days ago", in the language the interface is using. */
+export const formatRemaining = (milliseconds) => {
+  const abs = Math.abs(Number(milliseconds) || 0);
+  const sign = milliseconds < 0 ? -1 : 1;
+  const unit = abs >= 86_400_000 ? 'day' : abs >= 3_600_000 ? 'hour' : 'minute';
+  const size = unit === 'day' ? 86_400_000 : unit === 'hour' ? 3_600_000 : 60_000;
+  const count = Math.max(1, milliseconds < 0 ? Math.floor(abs / size) : Math.ceil(abs / size));
+  return new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' }).format(sign * count, unit);
+};
+
 /** Today's date in the user's local timezone as `YYYY-MM-DD` (toISOString() would use UTC). */
 export const todayLocalIsoDate = (now = new Date()) => {
   const pad = (n) => String(n).padStart(2, '0');

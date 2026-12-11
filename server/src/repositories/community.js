@@ -65,6 +65,7 @@ const shareRoute = (route) => ({
     startedAt: workout.startedAt,
     createdAt: workout.createdAt,
   })),
+  deadline: route.deadline ?? null,
   createdAt: route.createdAt,
 });
 
