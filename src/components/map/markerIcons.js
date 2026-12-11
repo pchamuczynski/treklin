@@ -26,6 +26,24 @@ const emojiIcon = (emoji, size) => ({
 
 export const FINISH_ICON = emojiIcon('🏁', 32);
 
+const viaIconCache = new Map();
+
+/** Numbered stop between the start and the finish. */
+export const viaIcon = (number) => {
+  const label = String(number);
+  if (!viaIconCache.has(label)) {
+    viaIconCache.set(label, {
+      url: svgDataUrl(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+          <circle cx="16" cy="16" r="12" fill="#f59e0b" stroke="#d97706" stroke-width="2"/>
+          <text x="16" y="21" text-anchor="middle" font-family="Arial" font-size="13" fill="white" font-weight="bold">${label}</text>
+        </svg>`),
+      size: 32,
+    });
+  }
+  return viaIconCache.get(label);
+};
+
 const PROGRESS_ICON_SIZE = 40;
 const progressIconCache = new Map();
 

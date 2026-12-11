@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo } from 'react';
 import RouteBadges from '../RouteBadges';
-import { FINISH_ICON, START_ICON } from './markerIcons';
+import { FINISH_ICON, START_ICON, viaIcon } from './markerIcons';
 import { useRouteDisplay } from './useRouteDisplay';
 import './RouteMap.css';
 
@@ -17,6 +17,24 @@ const MapFallback = () => (
 );
 
 const asPair = (point) => (point && Number.isFinite(point.lat) && Number.isFinite(point.lng) ? [point.lat, point.lng] : null);
+
+const draggableVia = (stops) => {
+  const markers = [];
+  let number = 0;
+  for (const stop of stops ?? []) {
+    const position = asPair(stop?.point);
+    if (!position) continue;
+    number += 1;
+    markers.push({
+      position,
+      icon: viaIcon(number),
+      title: stop.name || String(number),
+      draggable: true,
+      role: `via:${stop.id}`,
+    });
+  }
+  return markers;
+};
 
 const draggableEnd = (spec, role, pin) => {
   // A point just dropped stays where the user put it. The stored line still ends
@@ -40,8 +58,9 @@ const RouteMap = ({ route, editable = false, picking = false, pins = null, holdV
     return {
       start: draggableEnd(display.endpoints?.start, 'start', pins?.start),
       finish: draggableEnd(display.endpoints?.finish, 'finish', pins?.finish),
+      via: draggableVia(pins?.via),
     };
-  }, [editable, display.endpoints, pins?.start, pins?.finish]);
+  }, [editable, display.endpoints, pins?.start, pins?.finish, pins?.via]);
 
   return (
     <div className="route-map-shell">

@@ -4,7 +4,7 @@
  *  - OSRM: routing
  *
  * Interface:
- *   calculateRoute(from, to, { signal }): Promise<RouteGeometry>
+ *   calculateRoute(from, to, { signal, via }): Promise<RouteGeometry>
  *   searchPlaces(query, { signal }): Promise<Array<{ id, description, mainText, secondaryText }>>
  */
 import { GEOCODING_URL, PHOTON_SEARCH_URL, REVERSE_GEOCODING_URL, ROUTING_URL } from '../../config/mapServices';
@@ -259,7 +259,7 @@ const readRoute = async (points, signal) => {
 export const legFromResponse = (data) => {
   const route = data?.routes?.[0];
   if (data?.code !== 'Ok' || typeof route?.geometry !== 'string') return null;
-  const end = data.waypoints?.[1]?.location;
+  const end = data.waypoints?.at(-1)?.location;
   return {
     coordinates: decodePolyline(route.geometry),
     distance: route.distance,
@@ -282,17 +282,22 @@ export const joinLegs = (first, second) => {
   };
 };
 
-export const calculateRoute = async (from, to, { signal, fromPoint = null, toPoint = null } = {}) => {
-  const [start, end] = await Promise.all([locate(from, fromPoint, signal), locate(to, toPoint, signal)]);
-  const direct = legFromResponse(await readRoute([start, end], signal));
+export const calculateRoute = async (from, to, { signal, fromPoint = null, toPoint = null, via = [] } = {}) => {
+  const located = await Promise.all([
+    locate(from, fromPoint, signal),
+    ...via.map((stop) => locate(stop.name, stop.point, signal)),
+    locate(to, toPoint, signal),
+  ]);
+  const direct = legFromResponse(await readRoute(located, signal));
   if (!direct) throw new Error('No route found between these locations');
 
   // A very long drive can stop at the last road the router can reach, for example
   // the Korean coast instead of Tokyo. Continue from that point to the real destination.
   let combined = direct;
-  if ((direct.snaps[1] ?? 0) > FAR_SNAP_M && direct.end) {
-    const rest = legFromResponse(await readRoute([direct.end, end], signal));
-    if (!rest || (rest.snaps[1] ?? Infinity) > FAR_SNAP_M) throw new Error('No route found between these locations');
+  const destination = located.at(-1);
+  if ((direct.snaps.at(-1) ?? 0) > FAR_SNAP_M && direct.end) {
+    const rest = legFromResponse(await readRoute([direct.end, destination], signal));
+    if (!rest || (rest.snaps.at(-1) ?? Infinity) > FAR_SNAP_M) throw new Error('No route found between these locations');
     combined = joinLegs(direct, rest);
   }
 
@@ -301,5 +306,6 @@ export const calculateRoute = async (from, to, { signal, fromPoint = null, toPoi
     distance: combined.distance,
     duration: combined.duration,
     provider: 'osrm',
+    viaPoints: located.slice(1, -1),
   };
 };

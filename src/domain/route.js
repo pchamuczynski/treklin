@@ -12,6 +12,7 @@
  *   name: string,
  *   from: string,
  *   to: string,
+ *   via: Array<{ name: string, point: [number, number] | null }>,
  *   activities: string[],   // supported activities (see activities.js) this route counts
  *   autoImport: import('./autoImport').AutoImportSettings,
  *   workouts: import('./workout').Workout[],
@@ -19,6 +20,7 @@
  *   createdAt: string,
  * }} Route
  */
+import { isValidCoordinate } from '../lib/geo.js';
 import { createId } from '../lib/id.js';
 import { normalizeActivities } from './activities.js';
 import { resolveAutoImport, validateAutoImport } from './autoImport.js';
@@ -29,6 +31,7 @@ export const ROUTE_LIMITS = Object.freeze({
   MAX_NAME_LENGTH: 100,
   MAX_LOCATION_LENGTH: 200,
   MAX_COORDINATES: 50_000,
+  MAX_VIA: 8,
 });
 
 export const DEFAULT_ROUTE_ACTIVITIES = Object.freeze(['Running']);
@@ -42,6 +45,20 @@ export const cleanText = (value, maxLength) =>
     .trim()
     .slice(0, maxLength);
 
+/** Place names between the start and the finish, with the map point when one was chosen. */
+export const cleanVia = (via) => {
+  if (!Array.isArray(via)) return [];
+  const stops = [];
+  for (const item of via) {
+    if (stops.length >= ROUTE_LIMITS.MAX_VIA) break;
+    const name = cleanText(typeof item === 'string' ? item : item?.name, ROUTE_LIMITS.MAX_LOCATION_LENGTH);
+    if (!name) continue;
+    const pair = Array.isArray(item?.point) ? item.point : null;
+    stops.push({ name, point: isValidCoordinate(pair) ? [pair[0], pair[1]] : null });
+  }
+  return stops;
+};
+
 export const validateRouteInput = ({ from, to, activities, autoImport }) => {
   const errors = {};
   if (!cleanText(from, ROUTE_LIMITS.MAX_LOCATION_LENGTH)) errors.from = 'Enter a start location';
@@ -52,13 +69,14 @@ export const validateRouteInput = ({ from, to, activities, autoImport }) => {
   return errors;
 };
 
-const buildDetails = ({ name, from, to, activities }) => {
+const buildDetails = ({ name, from, to, via, activities }) => {
   const cleanFrom = cleanText(from, ROUTE_LIMITS.MAX_LOCATION_LENGTH);
   const cleanTo = cleanText(to, ROUTE_LIMITS.MAX_LOCATION_LENGTH);
   return {
     name: cleanText(name, ROUTE_LIMITS.MAX_NAME_LENGTH) || `${cleanFrom} → ${cleanTo}`.slice(0, ROUTE_LIMITS.MAX_NAME_LENGTH),
     from: cleanFrom,
     to: cleanTo,
+    via: cleanVia(via),
     activities: normalizeActivities(activities),
   };
 };

@@ -48,6 +48,7 @@ const shareRoute = (route) => ({
   name: route.name,
   from: route.from,
   to: route.to,
+  via: route.via ?? [],
   activities: route.activities,
   coordinates: route.coordinates,
   distance: route.distance,

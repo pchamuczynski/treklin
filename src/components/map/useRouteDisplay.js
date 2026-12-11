@@ -3,7 +3,7 @@ import { getCoveredDistance, getProgress } from '../../domain/route';
 import { latestWorkout } from '../../domain/workout';
 import { formatDistance, formatPercent } from '../../lib/format';
 import { cumulativeDistances, isValidCoordinate, pointAtFraction } from '../../lib/geo';
-import { FINISH_ICON, START_ICON, progressIcon } from './markerIcons';
+import { FINISH_ICON, START_ICON, progressIcon, viaIcon } from './markerIcons';
 
 /**
  * Derives everything a map renderer needs from a route. The path geometry is only
@@ -19,15 +19,22 @@ export const useRouteDisplay = (route) => {
 
   const from = route?.from;
   const to = route?.to;
+  const via = route?.via;
 
   const endpoints = useMemo(() => {
     if (!geometry) return null;
     const { path } = geometry;
+    const stops = (via ?? []).filter((stop) => isValidCoordinate(stop?.point));
     return {
       start: { position: path[0], icon: START_ICON, title: from ? `Start: ${from}` : 'Start' },
       finish: { position: path[path.length - 1], icon: FINISH_ICON, title: to ? `Finish: ${to}` : 'Finish' },
+      via: stops.map((stop, index) => ({
+        position: stop.point,
+        icon: viaIcon(index + 1),
+        title: stop.name,
+      })),
     };
-  }, [geometry, from, to]);
+  }, [geometry, from, to, via]);
 
   const progress = route ? getProgress(route) : 0;
   const covered = route ? getCoveredDistance(route) : 0;

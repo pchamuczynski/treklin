@@ -6,7 +6,7 @@
 import { isValidCoordinate, limitPathPoints } from '../lib/geo.js';
 import { isWorkoutActivity, normalizeActivities } from './activities.js';
 import { normalizeAutoImport } from './autoImport.js';
-import { ROUTE_LIMITS, cleanText } from './route.js';
+import { ROUTE_LIMITS, cleanText, cleanVia } from './route.js';
 import { normalizeVisibility } from './visibility.js';
 import { WORKOUT_LIMITS, WORKOUT_SOURCES, durationSeconds, isValidIsoDate, sortWorkoutsByDate } from './workout.js';
 
@@ -72,6 +72,7 @@ export const sanitizeRoute = (raw) => {
     name: cleanText(raw.name, ROUTE_LIMITS.MAX_NAME_LENGTH) || `${from} → ${to}`.slice(0, ROUTE_LIMITS.MAX_NAME_LENGTH),
     from,
     to,
+    via: cleanVia(raw.via),
     activities,
     coordinates,
     distance: nonNegative(Number(raw.distance)),

@@ -153,6 +153,7 @@ const LeafletRouteMap = ({ path, endpoints, progressMarker, picking = false, hol
       markersRef.current.push(marker);
     };
     place(endpoints?.start);
+    (endpoints?.via ?? []).forEach(place);
     place(endpoints?.finish);
     place(progressMarker);
     return () => {

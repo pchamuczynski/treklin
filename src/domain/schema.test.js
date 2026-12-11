@@ -28,6 +28,7 @@ describe('sanitizeRoutes', () => {
     expect(route.createdAt).toBe('2025-06-19T10:00:00.000Z');
     expect(route).not.toHaveProperty('coveredDistance');
     expect(route.visibility).toBe('public');
+    expect(route.via).toEqual([]);
     expect(route.autoImport).toEqual({ enabled: false, activities: [], sources: [], since: null, excluded: [] });
     expect(route.workouts[0]).toMatchObject({ source: 'manual', externalId: null, createdAt: '2025-06-19T10:00:00.000Z' });
   });
@@ -61,6 +62,24 @@ describe('sanitizeRoutes', () => {
   it('removes duplicate ids and non-array input', () => {
     expect(sanitizeRoutes([legacyRoute, legacyRoute])).toHaveLength(1);
     expect(sanitizeRoutes({})).toEqual([]);
+  });
+
+  it('keeps intermediate stops and drops a stop without a name', () => {
+    const [route] = sanitizeRoutes([{
+      ...legacyRoute,
+      id: 9,
+      via: [
+        { name: 'Poznan', point: [52.4, 16.9] },
+        { name: '  ', point: [1, 2] },
+        { name: 'Lodz', point: [99, 0] },
+        'Berlin',
+      ],
+    }]);
+    expect(route.via).toEqual([
+      { name: 'Poznan', point: [52.4, 16.9] },
+      { name: 'Lodz', point: null },
+      { name: 'Berlin', point: null },
+    ]);
   });
 
   it('keeps the destination when a route has more points than the store allows', () => {
