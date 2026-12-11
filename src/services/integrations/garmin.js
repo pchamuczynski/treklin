@@ -22,7 +22,7 @@ const ACTIVITY_TYPE_TO_ACTIVITY = Object.freeze({
   ROAD_BIKING: 'Cycling',
   MOUNTAIN_BIKING: 'Cycling',
   GRAVEL_CYCLING: 'Cycling',
-  INDOOR_CYCLING: 'Cycling',
+  INDOOR_CYCLING: 'Stationary bike',
   SWIMMING: 'Swimming',
   LAP_SWIMMING: 'Swimming',
   OPEN_WATER_SWIMMING: 'Swimming',
@@ -33,6 +33,15 @@ const ACTIVITY_TYPE_TO_ACTIVITY = Object.freeze({
   INDOOR_ROWING: 'Indoor rower',
   CROSS_COUNTRY_SKIING_WS: 'Cross-country skiing',
   SKATE_SKIING_WS: 'Cross-country skiing',
+  RESORT_SKIING: 'Downhill skiing',
+  ALPINE_SKIING: 'Downhill skiing',
+  DOWNHILL_SKIING: 'Downhill skiing',
+  BACKCOUNTRY_SKIING: 'Downhill skiing',
+  ICE_SKATING: 'Ice skating',
+  INLINE_SKATING: 'Roller skating',
+  ROLLER_SKATING: 'Roller skating',
+  MOTORCYCLING: 'Motorcycle',
+  MOTORCYCLE: 'Motorcycle',
 });
 
 export const mapGarminActivity = (summary) => {

@@ -290,6 +290,11 @@ const pt = {
   'activity.Indoor rower': 'Máquina de remo',
   'activity.Rollerski': 'Ski de rodas',
   'activity.Cross-country skiing': 'Esqui de fundo',
+  'activity.Stationary bike': 'Bicicleta ergométrica',
+  'activity.Motorcycle': 'Motociclismo',
+  'activity.Downhill skiing': 'Esqui alpino',
+  'activity.Ice skating': 'Patinagem no gelo',
+  'activity.Roller skating': 'Patins em linha',
   'activity.Other': 'Outro',
 
   'sentence.enterStart': 'Indica um local de partida',

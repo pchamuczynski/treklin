@@ -290,6 +290,11 @@ const de = {
   'activity.Indoor rower': 'Rudergerät',
   'activity.Rollerski': 'Rollski',
   'activity.Cross-country skiing': 'Skilanglauf',
+  'activity.Stationary bike': 'Heimtrainer',
+  'activity.Motorcycle': 'Motorrad',
+  'activity.Downhill skiing': 'Ski Alpin',
+  'activity.Ice skating': 'Eislaufen',
+  'activity.Roller skating': 'Inlineskaten',
   'activity.Other': 'Sonstiges',
 
   'sentence.enterStart': 'Gib einen Startort ein',

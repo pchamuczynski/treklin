@@ -290,6 +290,11 @@ const nb = {
   'activity.Indoor rower': 'Romaskin',
   'activity.Rollerski': 'Rulleski',
   'activity.Cross-country skiing': 'Langrenn',
+  'activity.Stationary bike': 'Spinningsykkel',
+  'activity.Motorcycle': 'Motorsykkel',
+  'activity.Downhill skiing': 'Alpint',
+  'activity.Ice skating': 'Skøyter',
+  'activity.Roller skating': 'Rulleskøyter',
   'activity.Other': 'Annet',
 
   'sentence.enterStart': 'Skriv inn et startsted',

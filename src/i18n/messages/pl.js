@@ -290,6 +290,11 @@ const pl = {
   'activity.Indoor rower': 'Ergometr',
   'activity.Rollerski': 'Nartorolki',
   'activity.Cross-country skiing': 'Biegi narciarskie',
+  'activity.Stationary bike': 'Rower stacjonarny',
+  'activity.Motorcycle': 'Motocykl',
+  'activity.Downhill skiing': 'Narty zjazdowe',
+  'activity.Ice skating': 'Łyżwy',
+  'activity.Roller skating': 'Łyżworolki',
   'activity.Other': 'Inne',
 
   'sentence.enterStart': 'Podaj miejsce startu',

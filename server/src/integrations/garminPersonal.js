@@ -41,6 +41,15 @@ const TYPE_KEYS = Object.freeze({
   cross_country_skiing_ws: 'CROSS_COUNTRY_SKIING_WS',
   skate_skiing: 'SKATE_SKIING_WS',
   skate_skiing_ws: 'SKATE_SKIING_WS',
+  resort_skiing: 'RESORT_SKIING',
+  alpine_skiing: 'ALPINE_SKIING',
+  downhill_skiing: 'DOWNHILL_SKIING',
+  backcountry_skiing: 'BACKCOUNTRY_SKIING',
+  ice_skating: 'ICE_SKATING',
+  inline_skating: 'INLINE_SKATING',
+  roller_skating: 'ROLLER_SKATING',
+  motorcycling: 'MOTORCYCLING',
+  motorcycle: 'MOTORCYCLE',
 });
 
 const parseClock = (value) => {

@@ -290,6 +290,11 @@ const uk = {
   'activity.Indoor rower': 'Тренажер для веслування',
   'activity.Rollerski': 'Лижеролери',
   'activity.Cross-country skiing': 'Лижні перегони',
+  'activity.Stationary bike': 'Велотренажер',
+  'activity.Motorcycle': 'Мотоцикл',
+  'activity.Downhill skiing': 'Гірські лижі',
+  'activity.Ice skating': 'Ковзани',
+  'activity.Roller skating': 'Ролики',
   'activity.Other': 'Інше',
 
   'sentence.enterStart': 'Вкажіть місце старту',

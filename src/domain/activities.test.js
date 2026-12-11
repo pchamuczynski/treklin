@@ -11,12 +11,17 @@ describe('activities', () => {
       'Walking',
       'Hiking',
       'Cycling',
+      'Stationary bike',
+      'Motorcycle',
       'Swimming',
       'Kayaking',
       'Rowing',
       'Indoor rower',
       'Rollerski',
+      'Ice skating',
+      'Roller skating',
       'Cross-country skiing',
+      'Downhill skiing',
     ]);
   });
 
@@ -27,6 +32,11 @@ describe('activities', () => {
     expect(normalizeActivity('Nordic skiing')).toBe('Cross-country skiing');
     expect(normalizeActivity('Treadmill')).toBe('Treadmill');
     expect(normalizeActivity('Indoor rower')).toBe('Indoor rower');
+    expect(normalizeActivity('stationary bike')).toBe('Stationary bike');
+    expect(normalizeActivity('motorbike')).toBe('Motorcycle');
+    expect(normalizeActivity('ice skate')).toBe('Ice skating');
+    expect(normalizeActivity('inline skate')).toBe('Roller skating');
+    expect(normalizeActivity('alpine ski')).toBe('Downhill skiing');
     expect(normalizeActivity('rowing')).toBe('Rowing');
     expect(normalizeActivity('Yoga')).toBeNull();
   });

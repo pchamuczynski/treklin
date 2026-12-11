@@ -290,6 +290,11 @@ const zh = {
   'activity.Indoor rower': '划船机',
   'activity.Rollerski': '滑轮',
   'activity.Cross-country skiing': '越野滑雪',
+  'activity.Stationary bike': '健身车',
+  'activity.Motorcycle': '摩托车',
+  'activity.Downhill skiing': '高山滑雪',
+  'activity.Ice skating': '滑冰',
+  'activity.Roller skating': '轮滑',
   'activity.Other': '其他',
 
   'sentence.enterStart': '请输入出发地',

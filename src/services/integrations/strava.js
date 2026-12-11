@@ -15,18 +15,24 @@ const SPORT_TYPE_TO_ACTIVITY = Object.freeze({
   GravelRide: 'Cycling',
   EBikeRide: 'Cycling',
   EMountainBikeRide: 'Cycling',
-  VirtualRide: 'Cycling',
+  VirtualRide: 'Stationary bike',
   Swim: 'Swimming',
   Kayaking: 'Kayaking',
   Rowing: 'Rowing',
   VirtualRow: 'Indoor rower',
   RollerSki: 'Rollerski',
   NordicSki: 'Cross-country skiing',
+  AlpineSki: 'Downhill skiing',
+  BackcountrySki: 'Downhill skiing',
+  IceSkate: 'Ice skating',
+  InlineSkate: 'Roller skating',
 });
 
 export const mapStravaActivity = (activity) => {
   const sport = activity?.sport_type ?? activity?.type;
-  const kind = sport === 'Run' && activity?.trainer ? 'Treadmill' : SPORT_TYPE_TO_ACTIVITY[sport];
+  const kind = sport === 'Run' && activity?.trainer ? 'Treadmill'
+    : sport === 'Ride' && activity?.trainer ? 'Stationary bike'
+    : SPORT_TYPE_TO_ACTIVITY[sport];
   const distance = Number(activity?.distance);
   const startedAt = Date.parse(activity?.start_date);
   if (!kind || !(distance > 0) || activity.id == null || typeof activity.start_date_local !== 'string') return null;

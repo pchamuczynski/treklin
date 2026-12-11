@@ -290,6 +290,11 @@ const ja = {
   'activity.Indoor rower': 'ローイングマシン',
   'activity.Rollerski': 'ローラースキー',
   'activity.Cross-country skiing': 'クロスカントリースキー',
+  'activity.Stationary bike': 'エアロバイク',
+  'activity.Motorcycle': 'オートバイ',
+  'activity.Downhill skiing': 'アルペンスキー',
+  'activity.Ice skating': 'アイススケート',
+  'activity.Roller skating': 'ローラースケート',
   'activity.Other': 'その他',
 
   'sentence.enterStart': '出発地を入力してください',

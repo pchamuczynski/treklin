@@ -291,6 +291,11 @@ const en = {
   'activity.Indoor rower': 'Indoor rower',
   'activity.Rollerski': 'Rollerski',
   'activity.Cross-country skiing': 'Cross-country skiing',
+  'activity.Stationary bike': 'Stationary bike',
+  'activity.Motorcycle': 'Motorcycle',
+  'activity.Downhill skiing': 'Downhill skiing',
+  'activity.Ice skating': 'Ice skating',
+  'activity.Roller skating': 'Roller skating',
   'activity.Other': 'Other',
 
   'sentence.enterStart': 'Enter a start location',

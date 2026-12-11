@@ -8,12 +8,17 @@ export const ACTIVITIES = Object.freeze([
   'Walking',
   'Hiking',
   'Cycling',
+  'Stationary bike',
+  'Motorcycle',
   'Swimming',
   'Kayaking',
   'Rowing',
   'Indoor rower',
   'Rollerski',
+  'Ice skating',
+  'Roller skating',
   'Cross-country skiing',
+  'Downhill skiing',
 ]);
 
 /** Legacy catch-all: still valid on stored workouts, no longer offered for new ones. */
@@ -36,8 +41,13 @@ const ALIASES = new Map(
     Kayaking: ['kayak', 'kayaking'],
     Rowing: ['row', 'rowing', 'scull', 'sculling'],
     'Indoor rower': ['indoorrower', 'indoorrowing', 'rowingmachine', 'erg', 'ergometer'],
+    'Stationary bike': ['stationarybike', 'indoorcycling', 'indoorbike', 'spinning', 'exercisebike'],
+    Motorcycle: ['motorcycle', 'motorbike'],
     Rollerski: ['rollerski', 'rollerskis', 'rollerskiing'],
+    'Ice skating': ['iceskating', 'iceskate'],
+    'Roller skating': ['rollerskating', 'rollerskate', 'inlineskating', 'inlineskate', 'rollerblade'],
     'Cross-country skiing': ['crosscountryskiing', 'crosscountryski', 'xcski', 'xcskiing', 'nordicski', 'nordicskiing'],
+    'Downhill skiing': ['downhillskiing', 'downhillski', 'alpineskiing', 'alpineski'],
   }).flatMap(([activity, aliases]) => aliases.map((alias) => [alias, activity])),
 );
 
