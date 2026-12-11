@@ -92,6 +92,7 @@ const de = {
   'route.namePlaceholder': 'Meine Strecke',
   'route.fromPlaceholder': 'Warschau, Polen',
   'route.toPlaceholder': 'Krakau, Polen',
+  'route.pickOnMap': 'Klicke auf die Karte, um diesen Ort zu setzen.',
   'route.activities': 'Aktivitäten',
   'route.activitiesLabel': 'Aktivitäten, die auf dieser Strecke zählen',
   'route.importFrom': 'Neue Trainings importieren von',

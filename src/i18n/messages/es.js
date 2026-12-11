@@ -92,6 +92,7 @@ const es = {
   'route.namePlaceholder': 'Mi ruta',
   'route.fromPlaceholder': 'Varsovia, Polonia',
   'route.toPlaceholder': 'Cracovia, Polonia',
+  'route.pickOnMap': 'Haz clic en el mapa para indicar este lugar.',
   'route.activities': 'Actividades',
   'route.activitiesLabel': 'Actividades que cuentan en esta ruta',
   'route.importFrom': 'Importar entrenamientos nuevos desde',

@@ -92,6 +92,34 @@ export const decodePolyline = (encoded, precision = 5) => {
  * Thins a path down to `maxPoints` without dropping either end.
  * A straight slice of the first N points cuts a long route off before it arrives.
  */
+const LAT_LNG = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/;
+
+/** A typed "lat, lng" pair, or null when the text is a place name. */
+export const parseLatLng = (value) => {
+  const match = String(value ?? '').trim().match(LAT_LNG);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+};
+
+/** Stable text for a point chosen on the map, before a place name comes back. */
+export const formatLatLng = ({ lat, lng }) => `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+
+/**
+ * The coordinate to route to for one end.
+ * A point just chosen on the map wins. An end whose text is still the saved
+ * name keeps the coordinate already on the route: that name may be a building
+ * the city search cannot find again.
+ */
+export const keptEndpoint = (pinned, text, originalText, storedPair) => {
+  if (pinned && Number.isFinite(pinned.lat) && Number.isFinite(pinned.lng)) return { lat: pinned.lat, lng: pinned.lng };
+  if (originalText == null || String(text ?? '').trim() !== originalText) return null;
+  if (!isValidCoordinate(storedPair)) return null;
+  return { lat: storedPair[0], lng: storedPair[1] };
+};
+
 export const limitPathPoints = (path, maxPoints) => {
   if (!Array.isArray(path) || path.length <= maxPoints || maxPoints < 2) return path;
   const stride = Math.ceil((path.length - 1) / (maxPoints - 1));

@@ -92,6 +92,7 @@ const pl = {
   'route.namePlaceholder': 'Moja trasa',
   'route.fromPlaceholder': 'Warszawa, Polska',
   'route.toPlaceholder': 'Kraków, Polska',
+  'route.pickOnMap': 'Kliknij mapę, aby ustawić to miejsce.',
   'route.activities': 'Aktywności',
   'route.activitiesLabel': 'Aktywności liczone na tej trasie',
   'route.importFrom': 'Importuj nowe treningi z',

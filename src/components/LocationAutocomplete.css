@@ -34,7 +34,7 @@
   border-radius: 0 0 4px 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   z-index: 1000;
-  max-height: min(200px, 40dvh);
+  max-height: min(280px, 50dvh);
   overflow-y: auto;
 }
 

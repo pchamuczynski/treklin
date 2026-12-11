@@ -92,6 +92,7 @@ const ja = {
   'route.namePlaceholder': 'マイルート',
   'route.fromPlaceholder': 'ワルシャワ、ポーランド',
   'route.toPlaceholder': 'クラクフ、ポーランド',
+  'route.pickOnMap': '地図をクリックしてこの地点を指定します。',
   'route.activities': 'アクティビティ',
   'route.activitiesLabel': 'このルートで数えるアクティビティ',
   'route.importFrom': '新しいワークアウトの取り込み元',

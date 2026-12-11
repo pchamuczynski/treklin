@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cumulativeDistances, decodePolyline, haversineDistance, isValidCoordinate, limitPathPoints, pointAtFraction } from './geo';
+import { cumulativeDistances, decodePolyline, formatLatLng, haversineDistance, isValidCoordinate, keptEndpoint, limitPathPoints, parseLatLng, pointAtFraction } from './geo';
 
 describe('geo', () => {
   it('computes haversine distance', () => {
@@ -27,6 +27,19 @@ describe('geo', () => {
     expect(lng).toBeCloseTo(0.55, 3);
   });
 
+  it('keeps a saved map point when its label is unchanged', () => {
+    const stored = [71.16845, 25.78175];
+    const pin = { lat: 50.7, lng: 17.3 };
+    expect(keptEndpoint(pin, 'Nordkapphallen, Nordkapp, Norge', 'Nordkapphallen, Nordkapp, Norge', stored)).toEqual(pin);
+    expect(keptEndpoint(null, 'Nordkapphallen, Nordkapp, Norge', 'Nordkapphallen, Nordkapp, Norge', stored)).toEqual({
+      lat: 71.16845,
+      lng: 25.78175,
+    });
+    expect(keptEndpoint(null, 'Oslo, Norge', 'Nordkapphallen, Nordkapp, Norge', stored)).toBeNull();
+    expect(keptEndpoint(null, 'Oslo, Norge', null, stored)).toBeNull();
+    expect(keptEndpoint(null, 'Oslo, Norge', 'Oslo, Norge', [91, 0])).toBeNull();
+  });
+
   it('decodes an OSRM polyline and keeps both ends when thinning a long path', () => {
     const decoded = decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@');
     expect(decoded).toHaveLength(3);
@@ -41,6 +54,13 @@ describe('geo', () => {
     expect(limited[0]).toEqual(path[0]);
     expect(limited.at(-1)).toEqual(path.at(-1));
     expect(limitPathPoints(path, 20)).toBe(path);
+  });
+
+  it('reads a lat, lng pair and rejects a place name', () => {
+    expect(parseLatLng('52.22970, 21.01220')).toEqual({ lat: 52.2297, lng: 21.0122 });
+    expect(parseLatLng('91, 0')).toBeNull();
+    expect(parseLatLng('Warsaw, Poland')).toBeNull();
+    expect(formatLatLng({ lat: 52.2, lng: 21 })).toBe('52.20000, 21.00000');
   });
 
   it('clamps fractions to the path ends', () => {

@@ -92,6 +92,7 @@ const fr = {
   'route.namePlaceholder': 'Mon itinéraire',
   'route.fromPlaceholder': 'Varsovie, Pologne',
   'route.toPlaceholder': 'Cracovie, Pologne',
+  'route.pickOnMap': 'Cliquez sur la carte pour indiquer ce lieu.',
   'route.activities': 'Activités',
   'route.activitiesLabel': 'Activités comptées sur cet itinéraire',
   'route.importFrom': 'Importer les nouveaux entraînements depuis',

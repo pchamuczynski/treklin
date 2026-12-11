@@ -60,6 +60,8 @@ const HomePage = () => {
   const { user, notice, dismissNotice } = useAuth();
   const confirm = useConfirm();
   const [selectedRouteId, setSelectedRouteId] = useState(null);
+  const [mapPlace, setMapPlace] = useState(null);
+  const mapHandlers = useRef({});
   /** @type {[Dialog, Function]} */
   const [dialog, setDialog] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -141,6 +143,12 @@ const HomePage = () => {
   const showWorkoutForm = Boolean(dialogRoute) && (dialog.type === 'addWorkout' || (dialog.type === 'editWorkout' && dialogWorkout));
 
   const closeDialog = useCallback(() => setDialog(null), []);
+  const onMapPlace = useCallback((place) => setMapPlace(place), []);
+  const onMapHandlers = useCallback((handlers) => {
+    mapHandlers.current = handlers ?? {};
+  }, []);
+  const handleMapClick = useCallback((point) => mapHandlers.current.onMapClick?.(point), []);
+  const handleEndpointDrag = useCallback((role, point) => mapHandlers.current.onEndpointDrag?.(role, point), []);
   const closeRoutes = useCallback(() => setRoutesOpen(false), []);
 
   useEffect(() => {
@@ -405,7 +413,15 @@ const HomePage = () => {
         )}
 
         <div className="map-stage">
-          <RouteMap route={preview ?? selectedRoute} />
+          <RouteMap
+            route={showRouteForm ? preview ?? (dialog?.type === 'editRoute' ? dialogRoute : null) : selectedRoute}
+            editable={showRouteForm}
+            picking={Boolean(mapPlace?.picking)}
+            pins={mapPlace?.pins}
+            holdView={Boolean(mapPlace?.holdView)}
+            onMapClick={handleMapClick}
+            onEndpointDrag={handleEndpointDrag}
+          />
           <div className="map-brand" aria-hidden="true">
             <Brand />
           </div>
@@ -439,6 +455,8 @@ const HomePage = () => {
               onSubmit={handleRouteSubmit}
               onCancel={closeDialog}
               onPreview={setPreview}
+              onMapPlace={onMapPlace}
+              onMapHandlers={onMapHandlers}
               onImportPast={setImportRouteId}
               connectionVersion={connectionVersion}
               defaultVisibility={user?.defaultRouteVisibility}

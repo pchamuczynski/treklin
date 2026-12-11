@@ -92,6 +92,7 @@ const uk = {
   'route.namePlaceholder': 'Мій маршрут',
   'route.fromPlaceholder': 'Варшава, Польща',
   'route.toPlaceholder': 'Краків, Польща',
+  'route.pickOnMap': 'Клацніть на мапі, щоб вказати це місце.',
   'route.activities': 'Активності',
   'route.activitiesLabel': 'Активності, що зараховуються на цьому маршруті',
   'route.importFrom': 'Імпортувати нові тренування з',

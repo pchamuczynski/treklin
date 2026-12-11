@@ -1,5 +1,6 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useMemo } from 'react';
 import RouteBadges from '../RouteBadges';
+import { FINISH_ICON, START_ICON } from './markerIcons';
 import { useRouteDisplay } from './useRouteDisplay';
 import './RouteMap.css';
 
@@ -15,13 +16,45 @@ const MapFallback = () => (
   </div>
 );
 
+const asPair = (point) => (point && Number.isFinite(point.lat) && Number.isFinite(point.lng) ? [point.lat, point.lng] : null);
+
+const draggableEnd = (spec, role, pin) => {
+  // A point just dropped stays where the user put it. The stored line still ends
+  // on the previous road until the new route arrives, and must not pull the marker back.
+  const position = asPair(pin) ?? spec?.position;
+  if (!position) return null;
+  return {
+    position,
+    icon: spec?.icon ?? (role === 'start' ? START_ICON : FINISH_ICON),
+    title: spec?.title ?? (role === 'start' ? 'Start' : 'Finish'),
+    draggable: true,
+    role,
+  };
+};
+
 /** Shows a route with its start, finish and the user's current progress. */
-const RouteMap = ({ route }) => {
+const RouteMap = ({ route, editable = false, picking = false, pins = null, holdView = false, onMapClick, onEndpointDrag }) => {
   const display = useRouteDisplay(route);
+  const endpoints = useMemo(() => {
+    if (!editable) return display.endpoints;
+    return {
+      start: draggableEnd(display.endpoints?.start, 'start', pins?.start),
+      finish: draggableEnd(display.endpoints?.finish, 'finish', pins?.finish),
+    };
+  }, [editable, display.endpoints, pins?.start, pins?.finish]);
+
   return (
     <div className="route-map-shell">
       <Suspense fallback={<MapFallback />}>
-        <LeafletRouteMap {...display} />
+        <LeafletRouteMap
+          path={display.path}
+          endpoints={endpoints}
+          progressMarker={display.progressMarker}
+          picking={picking}
+          holdView={holdView}
+          onMapClick={onMapClick}
+          onEndpointDrag={onEndpointDrag}
+        />
       </Suspense>
       {route && <RouteBadges route={route} placement="map" />}
     </div>

@@ -1,7 +1,7 @@
 /**
  * Create / edit route panel. Shown beside the map so the calculated route can be previewed.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIVITIES } from '../domain/activities';
 import { translateText } from '../i18n/translate';
 import { useI18n } from '../i18n/useI18n';
@@ -12,6 +12,8 @@ import { useConnectedSources } from '../hooks/useConnectedSources';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useRouteCalculation } from '../hooks/useRouteCalculation';
 import { formatDistance } from '../lib/format';
+import { formatLatLng, keptEndpoint } from '../lib/geo';
+import { reversePlace } from '../services/geo';
 import ActivityPicker from './ActivityPicker';
 import LocationAutocomplete from './LocationAutocomplete';
 import './RouteForm.css';
@@ -87,17 +89,38 @@ const importHint = (route, t) => {
  *   onSubmit: (route: import('../domain/route').Route) => void,
  *   onCancel: () => void,
  *   onPreview: (route: object | null) => void,
+ *   onMapPlace?: (place: { picking: boolean, pins: { start: object | null, finish: object | null } } | null) => void,
+ *   onMapHandlers?: (handlers: { onMapClick: Function, onEndpointDrag: Function } | null) => void,
  *   onImportPast?: (routeId: string) => void,
  *   connectionVersion?: number,
  *   defaultVisibility?: string,
  * }} props
  */
-const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connectionVersion = 0, defaultVisibility = 'public' }) => {
+const RouteForm = ({
+  route,
+  onSubmit,
+  onCancel,
+  onPreview,
+  onMapPlace,
+  onMapHandlers,
+  onImportPast,
+  connectionVersion = 0,
+  defaultVisibility = 'public',
+}) => {
   const { t } = useI18n();
   const isEdit = Boolean(route);
   const [name, setName] = useState(route?.name ?? '');
   const [from, setFrom] = useState(route?.from ?? '');
   const [to, setTo] = useState(route?.to ?? '');
+  // Exact points chosen on the map. Typing a name clears the pin so the name is geocoded.
+  const [fromPoint, setFromPoint] = useState(null);
+  const [toPoint, setToPoint] = useState(null);
+  // A point set on the map keeps the current view. Typing a place frames the route again.
+  const [holdView, setHoldView] = useState(false);
+  const [armed, setArmed] = useState(null);
+  const armedRef = useRef(null);
+  const blurTimer = useRef(null);
+  const pointGeneration = useRef({ from: 0, to: 0 });
   const [activities, setActivities] = useState(route?.activities ?? DEFAULT_ROUTE_ACTIVITIES);
   const [visibility, setVisibility] = useState(() => normalizeVisibility(route?.visibility ?? defaultVisibility));
   const [sources, setSources] = useState(() => new Set(route?.autoImport.sources ?? []));
@@ -106,13 +129,17 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
   const { signedIn, connected } = useConnectedSources(connectionVersion);
 
   const completed = isEdit && isRouteCompleted(route);
-  const endpointsChanged = !isEdit || from.trim() !== route.from || to.trim() !== route.to;
-  const calculation = useRouteCalculation(from, to, { skip: !endpointsChanged });
+  const endpointsChanged = !isEdit || from.trim() !== route.from || to.trim() !== route.to || Boolean(fromPoint || toPoint);
+  // An end the user left alone keeps the point already drawn. Its label may be a
+  // building chosen on the map, which a city search cannot find again.
+  const fromForRoute = keptEndpoint(fromPoint, from, isEdit ? route.from : null, isEdit ? route.coordinates?.[0] : null);
+  const toForRoute = keptEndpoint(toPoint, to, isEdit ? route.to : null, isEdit ? route.coordinates?.at(-1) : null);
+  const calculation = useRouteCalculation(from, to, { skip: !endpointsChanged, fromPoint: fromForRoute, toPoint: toForRoute });
   const geometry = endpointsChanged ? calculation.geometry : route;
 
   const preview = useMemo(
-    () => (geometry ? { id: 'preview', coordinates: geometry.coordinates, distance: geometry.distance, workouts: route?.workouts ?? [] } : null),
-    [geometry, route],
+    () => (geometry ? { id: 'preview', from, to, coordinates: geometry.coordinates, distance: geometry.distance, workouts: route?.workouts ?? [] } : null),
+    [geometry, route, from, to],
   );
 
   useEffect(() => {
@@ -120,6 +147,85 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
   }, [preview, onPreview]);
 
   useEffect(() => () => onPreview(null), [onPreview]);
+
+  const applyPoint = useCallback((field, point) => {
+    const generation = ++pointGeneration.current[field];
+    const provisional = formatLatLng(point);
+    setHoldView(true);
+    if (field === 'from') {
+      setFromPoint(point);
+      setFrom(provisional);
+    } else {
+      setToPoint(point);
+      setTo(provisional);
+    }
+    reversePlace(point).then((label) => {
+      if (pointGeneration.current[field] !== generation) return;
+      const next = (label || provisional).slice(0, ROUTE_LIMITS.MAX_LOCATION_LENGTH);
+      if (field === 'from') setFrom(next);
+      else setTo(next);
+    });
+  }, []);
+
+  const editEndpoint = (field, value) => {
+    pointGeneration.current[field] += 1;
+    setHoldView(false);
+    if (field === 'from') {
+      setFromPoint(null);
+      setFrom(value);
+    } else {
+      setToPoint(null);
+      setTo(value);
+    }
+    const next = value.trim() ? null : field;
+    armedRef.current = next;
+    setArmed(next);
+  };
+
+  const focusEndpoint = (field, focused) => {
+    window.clearTimeout(blurTimer.current);
+    if (!focused) {
+      // The map click blurs the field first. Keep it armed long enough for that click.
+      blurTimer.current = window.setTimeout(() => {
+        armedRef.current = null;
+        setArmed(null);
+      }, 400);
+      return;
+    }
+    const value = field === 'from' ? from : to;
+    const next = value.trim() ? null : field;
+    armedRef.current = next;
+    setArmed(next);
+  };
+
+  useEffect(() => {
+    onMapPlace?.({
+      picking: armed === 'from' || armed === 'to',
+      pins: { start: fromPoint, finish: toPoint },
+      holdView,
+    });
+  }, [armed, fromPoint, toPoint, holdView, onMapPlace]);
+
+  useEffect(() => {
+    onMapHandlers?.({
+      onMapClick(point) {
+        const field = armedRef.current;
+        if (field !== 'from' && field !== 'to') return;
+        applyPoint(field, point);
+        armedRef.current = null;
+        setArmed(null);
+      },
+      onEndpointDrag(role, point) {
+        applyPoint(role === 'finish' ? 'to' : 'from', point);
+      },
+    });
+  }, [applyPoint, onMapHandlers]);
+
+  useEffect(() => () => {
+    window.clearTimeout(blurTimer.current);
+    onMapPlace?.(null);
+    onMapHandlers?.(null);
+  }, [onMapPlace, onMapHandlers]);
 
   useEscapeKey(onCancel);
 
@@ -193,24 +299,28 @@ const RouteForm = ({ route, onSubmit, onCancel, onPreview, onImportPast, connect
           <LocationAutocomplete
             label={t('common.from')}
             value={from}
-            onChange={setFrom}
+            onChange={(value) => editEndpoint('from', value)}
+            onFocusChange={(focused) => focusEndpoint('from', focused)}
             placeholder={t('route.fromPlaceholder')}
             maxLength={ROUTE_LIMITS.MAX_LOCATION_LENGTH}
             error={errors.from}
             required
           />
+          {armed === 'from' && <p className="field-hint">{t('route.pickOnMap')}</p>}
         </div>
 
         <div className="form-group">
           <LocationAutocomplete
             label={t('common.to')}
             value={to}
-            onChange={setTo}
+            onChange={(value) => editEndpoint('to', value)}
+            onFocusChange={(focused) => focusEndpoint('to', focused)}
             placeholder={t('route.toPlaceholder')}
             maxLength={ROUTE_LIMITS.MAX_LOCATION_LENGTH}
             error={errors.to}
             required
           />
+          {armed === 'to' && <p className="field-hint">{t('route.pickOnMap')}</p>}
         </div>
 
         <fieldset className="form-group">

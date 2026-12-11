@@ -21,6 +21,18 @@
   font: 12px/1.4 system-ui, sans-serif;
 }
 
+.map-canvas.picking-place.maplibregl-map .maplibregl-canvas {
+  cursor: crosshair !important;
+}
+
+.endpoint-marker {
+  cursor: grab;
+}
+
+.endpoint-marker:active {
+  cursor: grabbing;
+}
+
 .map-loading {
   position: absolute;
   inset: 0;

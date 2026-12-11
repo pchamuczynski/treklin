@@ -92,6 +92,7 @@ const nb = {
   'route.namePlaceholder': 'Min rute',
   'route.fromPlaceholder': 'Warszawa, Polen',
   'route.toPlaceholder': 'Kraków, Polen',
+  'route.pickOnMap': 'Klikk på kartet for å velge stedet.',
   'route.activities': 'Aktiviteter',
   'route.activitiesLabel': 'Aktiviteter som teller på denne ruten',
   'route.importFrom': 'Importer nye økter fra',

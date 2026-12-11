@@ -92,6 +92,7 @@ const zh = {
   'route.namePlaceholder': '我的路线',
   'route.fromPlaceholder': '华沙，波兰',
   'route.toPlaceholder': '克拉科夫，波兰',
+  'route.pickOnMap': '点击地图以设置此地。',
   'route.activities': '活动',
   'route.activitiesLabel': '计入这条路线的活动',
   'route.importFrom': '从这里导入新训练',

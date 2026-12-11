@@ -93,6 +93,7 @@ const en = {
   'route.namePlaceholder': 'My Route',
   'route.fromPlaceholder': 'Warsaw, Poland',
   'route.toPlaceholder': 'Krakow, Poland',
+  'route.pickOnMap': 'Click the map to set this place.',
   'route.activities': 'Activities',
   'route.activitiesLabel': 'Activities counted on this route',
   'route.importFrom': 'Import new workouts from',

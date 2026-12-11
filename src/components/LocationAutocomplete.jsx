@@ -1,14 +1,24 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { usePlaceSuggestions } from '../hooks/usePlaceSuggestions';
 import './LocationAutocomplete.css';
 
-const LocationAutocomplete = ({ label, value, onChange, placeholder, maxLength, required = false, error }) => {
+const LocationAutocomplete = ({ label, value, onChange, onFocusChange, placeholder, maxLength, required = false, error }) => {
   const id = useId();
   const listId = `${id}-suggestions`;
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   // The value last picked from the list; don't search again for text we just filled in.
   const [pickedValue, setPickedValue] = useState(value);
+  // Text the field itself reported. A different value came from the map and should not open suggestions.
+  const reported = useRef(value);
+
+  useEffect(() => {
+    if (value === reported.current) return;
+    reported.current = value;
+    setPickedValue(value);
+    setIsOpen(false);
+    setActiveIndex(-1);
+  }, [value]);
 
   const { suggestions, isLoading } = usePlaceSuggestions(value, { enabled: value !== pickedValue });
   const showList = isOpen && suggestions.length > 0 && value !== pickedValue;
@@ -66,13 +76,20 @@ const LocationAutocomplete = ({ label, value, onChange, placeholder, maxLength, 
           required={required}
           className={showList ? 'has-suggestions' : ''}
           onChange={(e) => {
+            reported.current = e.target.value;
             onChange(e.target.value);
             setIsOpen(true);
             setActiveIndex(-1);
           }}
           onKeyDown={handleKeyDown}
-          onFocus={() => setIsOpen(true)}
-          onBlur={() => setIsOpen(false)}
+          onFocus={() => {
+            setIsOpen(true);
+            onFocusChange?.(true);
+          }}
+          onBlur={() => {
+            setIsOpen(false);
+            onFocusChange?.(false);
+          }}
         />
 
         {isLoading && (
